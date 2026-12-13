@@ -1,0 +1,19 @@
+name: Bug report
+description: A skill gives wrong or outdated guidance, or a script fails.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: skill
+    attributes:
+      label: Skill name
+      placeholder: naming-conventions
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong?
+      description: Include the rule or output and the source that shows the correct behavior.
+    validations:
+      required: true

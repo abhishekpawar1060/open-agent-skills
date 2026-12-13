@@ -1,0 +1,22 @@
+name: New skill request
+description: Suggest a new skill for this collection.
+title: "[Skill request]: "
+labels: ["enhancement", "new-skill"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Proposed skill name (kebab-case)
+      placeholder: git-commit-messages
+    validations:
+      required: true
+  - type: textarea
+    id: purpose
+    attributes:
+      label: What should it do, and when should it trigger?
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Official sources or standards to base it on
