@@ -1,6 +1,6 @@
 ---
 name: naming-conventions
-description: Industry-standard naming conventions for cloud resources (Azure, AWS), GitHub repositories, databases, tables and columns, files and folders, and API endpoints. Use this skill whenever the user asks how to name, rename, or review the name of any resource, repository, bucket, storage account, VM, table, column, index, file, folder, branch, tag, or endpoint, or asks for a naming standard or policy.
+description: Consistent naming conventions for MongoDB, PostgreSQL, and Redis data objects. Use this skill whenever the user asks how to name, rename, or review a database, schema, collection, table, field, index, constraint, Redis key, channel, stream, or related data object, or asks for a database naming standard.
 license: MIT
 metadata:
   version: "0.1.0"
@@ -13,7 +13,7 @@ and easy to search. Always check platform limits before proposing a name.
 
 ## Workflow
 
-1. Identify the target platform and object.
+1. Identify the language, database platform, and object.
 2. Read the matching reference below and load only what is needed.
 3. Collect the components required by the pattern. State assumptions or ask once
    when essential information is missing.
@@ -25,12 +25,9 @@ and easy to search. Always check platform limits before proposing a name.
 
 | Naming target | Read |
 | --- | --- |
-| Azure resources | `references/azure.md` |
-| AWS resources and tags | `references/aws.md` |
-| GitHub repositories, branches, tags, and topics | `references/github-repos.md` |
-| Databases, schemas, tables, columns, indexes, and constraints | `references/database-and-tables.md` |
-| Files and folders | `references/files-and-folders.md` |
-| REST API paths, query parameters, and JSON fields | `references/api-endpoints.md` |
+| MongoDB databases, collections, fields, and indexes | `references/mongodb.md` |
+| PostgreSQL databases, schemas, tables, columns, and constraints | `references/postgresql.md` |
+| Redis keys, data structures, channels, and ACL users | `references/redis.md` |
 
 ## Universal rules
 
@@ -39,7 +36,7 @@ and easy to search. Always check platform limits before proposing a name.
 - Names should describe what the object is or does.
 - Use standard abbreviations and document them.
 - Keep names within platform limits; shorten components without losing meaning.
-- Never place secrets, personal data, or customer names in resource names.
+- Never place secrets or personal data in names.
 - Use zero-padded instance numbers such as `001` when sorting matters.
 
 ## Output format
@@ -58,6 +55,5 @@ Run `scripts/validate_name.py` with a supported kind:
 python scripts/validate_name.py <kind> <name>
 ```
 
-Supported kinds are `azure-storage-account`, `azure-resource-group`,
-`s3-bucket`, `github-repo`, `snake-case`, `kebab-case`, and `aws-tag-key`.
-Platform rules change; confirm high-stakes names against official documentation.
+Supported kinds are `snake-case` and `kebab-case`.
+Database platform rules can change; confirm limits against current official documentation.
