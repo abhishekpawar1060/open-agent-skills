@@ -11,7 +11,7 @@ the open Agent Skills format, so they work with compatible tools.
 
 | Skill | Category | Description | Status |
 | --- | --- | --- | --- |
-| [`naming-conventions`](skills/naming-conventions/) | Naming | Industry-standard names for Azure and AWS resources, GitHub repositories, databases and tables, files and folders, and API endpoints. | Draft |
+| [`naming-conventions`](skills/naming-conventions/) | Naming | Practical naming guidance for MongoDB, PostgreSQL, Redis, and Apache Kafka objects and identifiers. | Draft |
 
 ## Install a skill
 

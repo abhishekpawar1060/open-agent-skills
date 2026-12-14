@@ -9,5 +9,5 @@ All notable changes are listed here. Format follows
 ### Added
 
 - Repository scaffold, CI validator, issue and pull request templates.
-- Draft `naming-conventions` skill covering Azure, AWS, GitHub repositories,
-  databases, files, and API endpoints.
+- Draft `naming-conventions` skill covering MongoDB, PostgreSQL, Redis, and
+  Apache Kafka naming conventions.
