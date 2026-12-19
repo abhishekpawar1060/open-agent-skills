@@ -77,7 +77,8 @@ Number, or Binary values. Choose key names and key-value formats deliberately,
 because changing a key design later requires data and application migration.
 String and Binary partition-key values have a maximum length of 2,048 bytes;
 String and Binary sort-key values have a maximum length of 1,024 bytes. These
-limits apply to key values, not attribute names.
+limits apply to key values, not attribute names. String and Binary key values
+cannot be empty.
 
 ### Multi-table model
 
@@ -92,6 +93,9 @@ are easy to understand in code and diagnostics:
 The attribute name should describe the key's meaning, and the value should use
 a stable, documented representation. Keep key attributes consistently named
 across tables when they represent the same concept (`customer_id` everywhere).
+If multiple items can share the same partition key and timestamp, add a stable
+unique tie-breaker to the sort key value (for example,
+`2026-12-19T08:30:00Z#order-913`) so distinct items do not collide.
 
 ### Single-table model
 
@@ -156,8 +160,9 @@ maps. Suggested patterns:
 | Unit-bearing quantity | `<quantity>_<unit>` | `duration_seconds`, `amount_cents` |
 | Discriminator | `entity_type` or `record_type` | `entity_type: "ORDER"` |
 
-Avoid names that repeat their parent map unnecessarily (`address.address_city`)
-or that describe implementation instead of meaning (`string_value`). Keep
+Avoid repeating the parent map's meaning in a nested attribute: for example,
+prefer `address.city` over a nested field named `address_city`. Avoid names
+that describe implementation instead of meaning (`string_value`). Keep
 attribute names concise: DynamoDB includes the UTF-8 byte length of attribute
 names in item size, and AWS notes that shorter names can reduce storage and
 throughput consumption. Balance that benefit against readability, especially
@@ -166,6 +171,14 @@ for frequently accessed key attributes.
 Attribute names can be nested in maps. Use consistent casing at every depth;
 JSON and DynamoDB attribute names are case-sensitive. A logical field should
 not be spelled differently across entity types unless the meanings differ.
+An `<entity>_id` attribute is a naming convention only; DynamoDB does not
+enforce relational foreign-key constraints. Validate references in the
+application or through the data model where that relationship matters.
+
+DynamoDB has no native date or time data type. Store instants consistently as
+either Number values (commonly Unix epoch) or ISO 8601 String values, and make
+the unit, timezone, and precision clear in schema documentation. Names such as
+`created_at` describe meaning but do not specify or enforce the representation.
 
 ### TTL and timestamps
 
@@ -174,7 +187,9 @@ clear, such as `expires_at_epoch_seconds`. DynamoDB TTL values must be Number
 values containing Unix epoch time in seconds. `expires_at` is also reasonable
 when the application's schema documentation clearly states the unit and type.
 Use separate names for event timestamps and expiration timestamps; a name
-alone does not make a value eligible for TTL processing.
+alone does not make a value eligible for TTL processing. TTL deletion is
+asynchronous and can occur after the expiration time, so do not use a TTL field
+as an exact execution deadline.
 
 ## Expressions and reserved words
 
@@ -185,8 +200,8 @@ map binds a placeholder such as `#status` to the actual attribute name. The
 attribute name.
 
 - Avoid DynamoDB reserved words as attribute names when a simple alternative
-  exists. The reserved-word list is service-specific; check AWS's current list
-  instead of maintaining a guessed list in this guide.
+  exists. The reserved-word list is service-specific and case-insensitive;
+  check AWS's current list instead of maintaining a guessed list in this guide.
 - Avoid `#` and `:` in new attribute names where practical because they have
   special meaning in expression syntax. When such names must be used, use
   expression attribute name/value placeholders correctly.
