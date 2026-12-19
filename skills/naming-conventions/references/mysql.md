@@ -79,7 +79,7 @@ sections.
 | Database (schema) | Database namespace; 64 characters maximum. | `<application>_<domain>`; put environment in the name only when databases for multiple environments share a server. | `commerce`, `commerce_reporting` |
 | Table | Shares a database namespace with views; 64 characters maximum. | Plural domain noun; use a clear domain term for join tables. | `customers`, `order_items`, `enrollments` |
 | View | Shares its database namespace with base tables; 64 characters maximum. | Domain noun describing the exposed result. Add `vw_` only if the team consistently marks object types. | `active_customers`, `vw_active_customers` |
-| Temporary table | Session-specific temporary object; table name still follows identifier rules. | Optional `tmp_` prefix when it helps distinguish staging or intermediate data. | `tmp_import_rows` |
+| Temporary table | Session-specific temporary object; table name still follows identifier rules. | `tmp_<purpose>` to distinguish it from permanent tables. | `tmp_import_rows` |
 | Partition | Partition names are identifiers, with limits and rules depending on partitioning syntax. | `<table>_<period>` or `<table>_p<ordinal>`; reserve space for the suffix. | `events_2026_12`, `events_p003` |
 
 Use consistent singular or plural table names; MySQL does not require either.
@@ -96,6 +96,11 @@ databases.
 Do not use MySQL's system schemas (`mysql`, `information_schema`,
 `performance_schema`, or `sys`) for application data or as application database
 names.
+
+A temporary table can have the same name as a permanent table in the same
+database. Within its session, the temporary table hides the permanent table
+until the temporary table is dropped or the session ends. Prefer the `tmp_`
+prefix to make temporary tables distinguishable and reduce accidental shadowing.
 
 ## Columns and data fields
 
@@ -157,6 +162,11 @@ MySQL-specific namespace details matter when selecting a pattern:
 - Constraint types have separate namespaces in MySQL. Constraints of different
   types can share a name, but use distinct prefixes (`fk_`, `uq_`, `chk_`) to
   make names understandable and collision-resistant.
+- Do not reuse the same constraint name across different constraint types,
+  even though MySQL permits it. When different constraint types share a name,
+  generic `ALTER TABLE ... DROP CONSTRAINT` and `ADD CONSTRAINT` operations
+  can be ambiguous and fail; use type-specific syntax when working with an
+  existing schema that has such collisions.
 - Constraint names and index names have a 64-character limit. Keep names short;
   abbreviate only established terms and preserve the distinguishing table and
   column/purpose components. MySQL may derive automatic names from table names,
@@ -181,6 +191,10 @@ MySQL documents index and primary-key naming in [`CREATE TABLE`](https://dev.mys
 | Function | Verb or computed concept | `calculate_tax`, `normalize_phone_number` |
 | Trigger | `trg_<table>_<timing>_<event>_<purpose>` | `trg_orders_before_update_set_updated_at` |
 | Event | `evt_<purpose>_<frequency-or-scope>` | `evt_cleanup_expired_sessions_daily` |
+| Input parameter | `p_<meaning>` | `p_customer_id` |
+| Output parameter | `out_<meaning>` | `out_total_amount` |
+| Input/output parameter | `io_<meaning>` | `io_retry_count` |
+| Local variable | `v_<meaning>` | `v_total_amount` |
 
 Stored procedures and stored functions can have the same name in a database,
 but give them distinct names when that would help readers and tools distinguish
@@ -189,7 +203,12 @@ avoid colliding with built-in or loadable function names because parsing and
 name resolution can become confusing. Keep routines descriptive and use
 parameter/local variable names that are distinct from column names, or qualify
 column references, to reduce ambiguity inside stored programs. Prefixes such as
-`sp_` and `fn_` are optional conventions.
+`sp_` and `fn_` for routines and `p_`, `out_`, `io_`, and `v_` for parameters
+and local variables are optional conventions. Use them consistently only when
+they fit the project's existing style. Avoid local variable names that collide
+with column names: MySQL can resolve an unqualified column reference as a local
+variable instead. Qualify columns with their table or table alias when needed.
+See [Local Variable Scope and Resolution](https://dev.mysql.com/doc/refman/8.4/en/local-variable-scope.html).
 
 Trigger names share a schema (database) namespace: every trigger in one
 database must have a unique name, even when triggers are attached to different
@@ -279,6 +298,8 @@ style: passing a DDL statement only proves the server accepts that identifier.
 - [Keywords and Reserved Words](https://dev.mysql.com/doc/refman/8.4/en/keywords.html)
 - [The INFORMATION_SCHEMA KEYWORDS Table](https://dev.mysql.com/doc/refman/8.4/en/information-schema-keywords-table.html)
 - [CREATE TABLE Statement](https://dev.mysql.com/doc/refman/8.4/en/create-table.html)
+- [CREATE TEMPORARY TABLE Statement](https://dev.mysql.com/doc/refman/8.4/en/create-temporary-table.html)
+- [ALTER TABLE Statement](https://dev.mysql.com/doc/refman/8.4/en/alter-table.html)
 - [MySQL System Schema](https://dev.mysql.com/doc/refman/8.4/en/system-schema.html)
 - [FOREIGN KEY Constraints](https://dev.mysql.com/doc/refman/8.4/en/create-table-foreign-keys.html)
 - [CHECK Constraints](https://dev.mysql.com/doc/refman/8.4/en/create-table-check-constraints.html)
