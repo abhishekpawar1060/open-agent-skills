@@ -17,10 +17,21 @@ in `skills/<skill-name>/`.
 5. Run `python .github/scripts/validate_skills.py`.
 6. Open a pull request using the template.
 
+Before submitting, check the skill against the collection's [quality
+principles](docs/repo-conventions.md#skill-quality):
+
+- Does it have a distinct job that existing skills do not already cover?
+- Does it use project context and explain when its guidance applies?
+- Are findings tied to evidence and practical impact rather than preference?
+- Does it keep changes focused and verification claims accurate?
+- Is deeper or conditional material linked as a reference instead of loaded by
+  default?
+
 ## Improve an existing skill
 
 - Cite official sources for any rule added or changed.
 - Add an entry to `CHANGELOG.md` and bump `metadata.version` in the skill.
+- Keep the skill's decision boundaries and evidence standards clear as it grows.
 
 ## Style
 

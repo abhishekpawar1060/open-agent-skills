@@ -8,6 +8,7 @@ All notable changes are listed here. Format follows
 
 ### Added
 
+- Add collection-wide skill quality principles and a contributor review checklist.
 - Repository scaffold, CI validator, issue and pull request templates.
 - Draft `naming-conventions` skill covering MongoDB, PostgreSQL, Redis, and
   Apache Kafka naming conventions.
