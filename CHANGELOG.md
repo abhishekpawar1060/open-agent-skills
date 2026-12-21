@@ -11,3 +11,8 @@ All notable changes are listed here. Format follows
 - Repository scaffold, CI validator, issue and pull request templates.
 - Draft `naming-conventions` skill covering MongoDB, PostgreSQL, Redis, and
   Apache Kafka naming conventions.
+- Draft `clean-code` skill for writing, reviewing, and behavior-preserving
+  refactoring with context-sensitive guidance.
+- Expand `clean-code` with an on-demand review checklist covering design,
+  behavior, complexity, tests, and security-sensitive paths; bump its version
+  to `0.2.0`.

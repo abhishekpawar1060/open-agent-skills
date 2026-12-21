@@ -12,6 +12,7 @@ the open Agent Skills format, so they work with compatible tools.
 | Skill | Category | Description | Status |
 | --- | --- | --- | --- |
 | [`naming-conventions`](skills/naming-conventions/) | Naming | Practical naming guidance for MongoDB, PostgreSQL, Redis, and Apache Kafka objects and identifiers. | Draft |
+| [`clean-code`](skills/clean-code/) | Code Quality | Practical guidance for writing, refactoring, and reviewing maintainable code while respecting local conventions and behavior. | Draft |
 
 ## Install a skill
 
