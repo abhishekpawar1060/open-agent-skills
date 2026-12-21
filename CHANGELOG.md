@@ -8,6 +8,7 @@ All notable changes are listed here. Format follows
 
 ### Added
 
+- Add the `api-design` skill for consumer-centered API contract design across HTTP, RPC, GraphQL, and event-driven interfaces, with deeper guidance for retries, concurrency, async operations, multi-tenancy, observability, compatibility, and rollout.
 - Add collection-wide skill quality principles and a contributor review checklist.
 - Repository scaffold, CI validator, issue and pull request templates.
 - Draft `naming-conventions` skill covering MongoDB, PostgreSQL, Redis, and
