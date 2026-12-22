@@ -1,12 +1,12 @@
 ---
-name: naming-project-conventions
+name: codebase-naming
 description: Naming conventions for files, folders, and code identifiers in application codebases across Python (FastAPI, Django/DRF), TypeScript/JavaScript (React, Next.js, React Native/Expo, Vue/Nuxt, SvelteKit, NestJS/Express/Fastify/Hono), Go, Java (Spring Boot), and C# (.NET). Use when creating, naming, renaming, structuring, or reviewing project directories, modules, routes, components, hooks, composables, controllers, services, DTOs, or interfaces. Not for database tables, schemas, Redis keys, or Kafka messaging objects.
 license: MIT
 metadata:
   version: "0.1.0"
 ---
 
-# Project Naming Conventions
+# Codebase Naming
 
 Produce names for files, folders, and code identifiers that match language and
 framework rules, respect existing repository style, and stay easy to search and
