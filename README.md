@@ -12,6 +12,7 @@ the open Agent Skills format, so they work with compatible tools.
 | Skill | Category | Description | Status |
 | --- | --- | --- | --- |
 | [`naming-conventions`](skills/naming-conventions/) | Naming | Practical naming guidance for MongoDB, PostgreSQL, Redis, and Apache Kafka objects and identifiers. | Draft |
+| [`naming-project-conventions`](skills/naming-project-conventions/) | Naming | Naming conventions for files, folders, and code identifiers across Python, TypeScript/JS, Go, Java, and C# projects. | Draft |
 | [`clean-code`](skills/clean-code/) | Code Quality | Practical guidance for writing, refactoring, and reviewing maintainable code while respecting local conventions and behavior. | Draft |
 | [`api-design`](skills/api-design/) | API Design | Design and review API contracts around consumer workflows, protocol semantics, security, and compatibility. | Draft |
 

@@ -8,6 +8,10 @@ All notable changes are listed here. Format follows
 
 ### Added
 
+- Add the `naming-project-conventions` skill for files, folders, and code
+  identifiers across FastAPI, Django/DRF, Node/NestJS, React, Next.js, React
+  Native/Expo, Vue/Nuxt, SvelteKit, Go, Spring Boot, and .NET projects, with
+  framework references and a naming validator script.
 - Add the `api-design` skill for consumer-centered API contract design across HTTP, RPC, GraphQL, and event-driven interfaces, with deeper guidance for retries, concurrency, async operations, multi-tenancy, observability, compatibility, and rollout.
 - Add collection-wide skill quality principles and a contributor review checklist.
 - Repository scaffold, CI validator, issue and pull request templates.
