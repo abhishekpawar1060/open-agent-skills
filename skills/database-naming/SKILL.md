@@ -1,12 +1,12 @@
 ---
-name: naming-conventions
+name: database-naming
 description: Consistent naming conventions for DynamoDB, MySQL, MongoDB, PostgreSQL, Redis, and Apache Kafka data objects and identifiers. Use this skill whenever the user asks how to name, rename, or review a database, schema, collection, table, field, index, constraint, Redis key, channel, stream, Kafka topic, consumer group, client, or related data object, or asks for a database or messaging naming standard.
 license: MIT
 metadata:
   version: "0.1.0"
 ---
 
-# Naming Conventions
+# Database and Messaging Naming
 
 Produce names that are consistent, readable, valid for the target platform,
 and easy to search. Always check platform limits before proposing a name.

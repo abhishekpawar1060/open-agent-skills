@@ -13,8 +13,8 @@ ORM integration layers (Prisma / Drizzle).
   and keep it uniform across all modules.
 - **TypeScript / runtime:** Use lowercase ASCII paths to avoid case-sensitivity
   issues between macOS/Windows and Linux containers.
-- **Out of scope:** SQL/MongoDB schema, table, and index naming inside Prisma
-  `@@map` or Drizzle `pgTable("...")` belongs to `naming-conventions`.
+- **Out of scope:** SQL/MongoDB schema, table, and index names inside Prisma
+  `@@map` or Drizzle `pgTable("...")` are database-object conventions.
 
 ## NestJS file and class conventions
 

@@ -97,10 +97,8 @@ React Native) consume Python (FastAPI/Django) or Go/.NET/Spring backends:
 - [Oracle Java Code Conventions: Naming](https://www.oracle.com/java/technologies/javase/codeconventions-namingconventions.html) and [Spring Boot Structuring Your Code](https://docs.spring.io/spring-boot/reference/using/structuring-your-code.html).
 - [Microsoft C# Coding Conventions](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/coding-style/coding-conventions) and [.NET General Naming Conventions](https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/general-naming-conventions).
 
-## Related community skills surveyed (not normative)
+## Agent Skills format
 
-- [vercel-labs/agent-skills (`react-best-practices`)](https://github.com/vercel-labs/agent-skills) and [vercel/next.js (`skills/`)](https://github.com/vercel/next.js)
-- [affaan-m/ECC (`coding-standards` / `api-design`)](https://github.com/affaan-m/ECC)
 - [Agent Skills Specification](https://agentskills.io/specification)
 
 Check installed framework versions in `package.json`, `pyproject.toml`,

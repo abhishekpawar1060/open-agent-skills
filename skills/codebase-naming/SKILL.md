@@ -19,8 +19,7 @@ maintain across backend, frontend, and mobile projects.
   DTOs/schemas, exceptions/errors, interfaces, and cross-stack API contract
   naming alignment.
 - **Out of scope:** Database objects (tables, columns, indexes, constraints,
-  collections), Redis keys, and Kafka topics/consumer groups. Use the sibling
-  `naming-conventions` skill for database and messaging objects.
+  collections), Redis keys, and Kafka topics/consumer groups.
 
 ## Workflow
 

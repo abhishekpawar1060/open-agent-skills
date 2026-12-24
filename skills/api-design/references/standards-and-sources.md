@@ -39,7 +39,6 @@ Use the source that matches the decision. Standards define protocol and document
 - [Postman API design](https://www.postman.com/api-platform/api-design/) — consumer collaboration, API-first workflow, mocks, and lifecycle overview; no Postman dependency implied.
 - [Educative: 3 Web API skills every dev needs to know](https://www.educative.io/blog/web-apis-for-devs) — topic survey covering design-first, API styles, documentation, security, and scope; some universal phrasing should be qualified.
 - [Tyk: The essential API developer skills](https://tyk.io/blog/the-essential-api-developer-skills/) — broad role/lifecycle inventory, including testing, operations, communication, and tooling; vendor/tool lists are not design requirements.
-- [ECC API design skill](https://github.com/affaan-m/ECC/blob/main/skills/api-design/SKILL.md) — practical REST checklist example. Treat its preferred response envelope, URI versioning, limit numbers, and deprecation timeline as choices to evaluate.
 - [MuchSkills API developer skills](https://www.muchskills.com/roles/skills-for-api-developer) — breadth inventory rather than normative technical guidance.
 
 The primary links above keep the skill usable when installed outside this repository.

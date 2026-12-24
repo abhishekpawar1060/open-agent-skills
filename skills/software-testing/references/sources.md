@@ -22,7 +22,3 @@ Use project-specific documentation and the versions actually installed in the re
 - [Google SRE Workbook: Testing for Reliability](https://sre.google/workbook/testing-reliability/) — reliability-focused testing considerations.
 - [W3C: Evaluating Web Accessibility](https://www.w3.org/WAI/test-evaluate/) — accessibility evaluation methods and the need for knowledgeable human evaluation.
 - [Playwright running and debugging tests](https://playwright.dev/docs/running-tests) — filtering, execution, and debugging browser tests.
-
-## Related agent skill research
-
-Comparable public skills reviewed during initial design included [agent-test-kit](https://github.com/rahul-bhave/agent-test-kit), which explicitly focuses on agent systems and excludes general software testing; [Codagent's test-plan skill](https://github.com/codagent-ai/agent-skills/blob/main/skills/test-plan/SKILL.md), which focuses on planning integration, end-to-end, and acceptance obligations rather than implementing and running tests; and [realdreamer's TypeScript testing skill](https://github.com/realdreamer/agent-skills), which provides language-specific unit-test and review guidance. This skill stays general across software and focuses on the practical testing loop for a change.

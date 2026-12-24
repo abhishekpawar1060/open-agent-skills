@@ -12,7 +12,7 @@ views, serializers, ViewSets, URL routes, management commands, and tests.
 - **PEP 8 & Ruff:** Modules, functions, and model fields use `snake_case`;
   classes use `PascalCase`.
 - **Out of scope:** Explicit `db_table` overrides, PostgreSQL constraints, and
-  index naming belong to `naming-conventions`.
+  index naming are database-object conventions.
 
 ## Apps and modules
 
