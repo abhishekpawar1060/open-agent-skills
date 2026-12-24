@@ -8,6 +8,8 @@ All notable changes are listed here. Format follows
 
 ### Added
 
+- Add the `software-testing` skill for risk-based test selection, focused test writing, safe execution, flaky-test diagnosis, and honest verification reporting.
+- Expand `software-testing` research references across software test lifecycle activities, specialized quality areas, contract and mutation testing, accessibility, security, and reliability.
 - Add the `codebase-naming` skill for files, folders, and code identifiers
   across FastAPI, Django/DRF, Node/NestJS, React, Next.js, React Native/Expo,
   Vue/Nuxt, SvelteKit, Go, Spring Boot, and .NET projects, with framework

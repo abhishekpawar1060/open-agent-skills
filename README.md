@@ -15,6 +15,7 @@ the open Agent Skills format, so they work with compatible tools.
 | [`codebase-naming`](skills/codebase-naming/) | Naming | Naming conventions for files, folders, and code identifiers across Python, TypeScript/JS, Go, Java, and C# projects. | Draft |
 | [`clean-code`](skills/clean-code/) | Code Quality | Practical guidance for writing, refactoring, and reviewing maintainable code while respecting local conventions and behavior. | Draft |
 | [`api-design`](skills/api-design/) | API Design | Design and review API contracts around consumer workflows, protocol semantics, security, and compatibility. | Draft |
+| [`software-testing`](skills/software-testing/) | Testing | Choose, write, run, and review software tests across lifecycle stages and quality risks, including failure diagnosis. | Draft |
 
 ## Install a skill
 
