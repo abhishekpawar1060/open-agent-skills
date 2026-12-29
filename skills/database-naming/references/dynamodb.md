@@ -31,8 +31,8 @@ case errors. These are recommendations, not DynamoDB requirements.
 | Table | 3–255 characters; only ASCII letters, digits, `_`, `-`, and `.`. Unique within an AWS account and Region. | Use a stable application/domain name and add an environment suffix only when needed to distinguish deployments. |
 | Secondary index | 3–255 characters; same allowed characters as table names; unique within its table. | Name for the access pattern or query purpose, not just its creation order. |
 | Attribute | Normally 1 character to less than 64 KB in UTF-8 size. Attribute names count toward item size and metering. | Keep names concise but meaningful; use a consistent casing and vocabulary. |
-| Primary or secondary index key attribute | 1–255 characters for a key attribute name. | Keep partition and sort key names short and stable. |
-| Projected attribute name | For user-specified projected attributes on a local secondary index, no greater than 255 characters. | Prefer concise attribute names, especially for projections. |
+| Primary or secondary index key attribute | 1 character to at most 255 bytes in UTF-8 (255 ASCII characters). | Keep partition and sort key names short and stable. |
+| Projected attribute name | For user-specified projected attributes on a local secondary index, at most 255 bytes in UTF-8 (255 ASCII characters). | Prefer concise attribute names, especially for projections. |
 
 Names are case-sensitive: `Orders`, `orders`, and `ORDERS` are different names.
 Table/index names cannot use spaces, `#`, `:`, slashes, or other punctuation
@@ -46,7 +46,13 @@ encode the account or Region. If several environments share one account and
 Region, include the environment in a consistent position, for example
 `orders_dev` and `orders_prod`. If environments use separate accounts or
 Regions, environment text in the table name is optional; choose based on the
-operational value and retain the 255-character maximum.
+operational value and retain the 255-character maximum. Do not put a Region in
+the table name: every replica of a global table has the same name.
+
+In CloudFormation or CDK, omit `TableName` and pass the generated name through
+configuration unless something outside the stack needs a fixed name. With an
+explicit name, any update that needs replacement, such as a key schema change,
+fails until the name is changed.
 
 ## Tables and indexes
 
@@ -113,7 +119,15 @@ pk = CUSTOMER#customer-4821
 sk = ORDER#2026-12-19T08:30:00Z#order-913
 ```
 
-For secondary index key attributes, a numbered convention such as `gsi1_pk`,
+For a new GSI, first consider multi-attribute keys: up to 4 partition and 4 sort
+attributes, using natural names such as `tournament_id` + `region`. Queries must
+give equality on all partition attributes and use sort attributes left to right
+without skipping. This applies to GSIs only; base tables and LSIs keep
+single-attribute keys. Use synthetic `gsi1_pk`/`gsi1_sk` when the index is
+overloaded across entity types or the tooling does not support multi-attribute
+keys.
+
+For synthetic index key attributes, a numbered convention such as `gsi1_pk`,
 `gsi1_sk`, `gsi2_pk`, and `gsi2_sk` can be compact and easy to map to index
 definitions. In a single-table design, document each index's entity types,
 partition values, sort values, and supported query patterns. Do not assume that
@@ -189,7 +203,9 @@ when the application's schema documentation clearly states the unit and type.
 Use separate names for event timestamps and expiration timestamps; a name
 alone does not make a value eligible for TTL processing. TTL deletion is
 asynchronous and can occur after the expiration time, so do not use a TTL field
-as an exact execution deadline.
+as an exact execution deadline. Values more than five years in the past, or in
+any other format, are ignored rather than expired, so do not backfill with 0.
+The bare name `ttl` is a reserved word in expressions.
 
 ## Expressions and reserved words
 
@@ -200,8 +216,14 @@ map binds a placeholder such as `#status` to the actual attribute name. The
 attribute name.
 
 - Avoid DynamoDB reserved words as attribute names when a simple alternative
-  exists. The reserved-word list is service-specific and case-insensitive;
-  check AWS's current list instead of maintaining a guessed list in this guide.
+  exists. The list is case-insensitive, and the error appears only when an
+  expression first uses the name. Common names on the list (checked 2026-12):
+  status, name, type, date, timestamp, ttl, count, counter, role, state, region,
+  owner, user, data, items, key, value, source, token, session, group, order,
+  url, duration, location, level, year, hash. Not reserved: id, pk, sk, version,
+  content, entity_type. Prefer qualified names (`order_status`, `expires_at`) or
+  always alias with `#name`. Check the AWS list, or run
+  `scripts/validate_name.py dynamodb-attribute`, for anything else.
 - Avoid `#` and `:` in new attribute names where practical because they have
   special meaning in expression syntax. When such names must be used, use
   expression attribute name/value placeholders correctly.
@@ -211,6 +233,13 @@ attribute name.
   hyphens or dots require aliases; a dot is interpreted as a document-path
   separator, so alias a literal attribute name that contains a dot. Do not
   assume SQL-style quoting or backticks work in DynamoDB expressions.
+
+## Renaming
+
+Tables, indexes, and key attributes cannot be renamed in place. Create a new
+table or GSI under the new name, write to both, backfill, move readers, then
+delete the old one. An LSI can only be created with its table, so renaming one
+means a new table.
 
 ## Validation checklist
 
@@ -241,5 +270,8 @@ Before adopting a name, check that:
 - [Reserved words in DynamoDB](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/ReservedWords.html)
 - [Designing partition keys to distribute your workload](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-uniform-load.html)
 - [Partitions and data distribution](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.Partitions.html)
-- [Time to Live (TTL)](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html)
+- [Time to Live (TTL)](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html) and [computing TTL values](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/time-to-live-ttl-before-you-start.html)
+- [Multi-attribute GSI keys](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GSI.DesignPattern.MultiAttributeKeys.html)
+- [Global tables: how it works](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/V2globaltables_HowItWorks.html)
+- [CloudFormation `AWS::DynamoDB::Table`](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-dynamodb-table.html)
 - [Projection API](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_Projection.html)

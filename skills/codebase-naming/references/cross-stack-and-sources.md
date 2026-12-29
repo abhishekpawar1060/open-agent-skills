@@ -76,26 +76,33 @@ React Native) consume Python (FastAPI/Django) or Go/.NET/Spring backends:
 ### Python (FastAPI & Django)
 
 - [PEP 8 – Style Guide for Python Code: Naming Conventions](https://peps.python.org/pep-0008/#naming-conventions) — normative standard for packages, modules, classes, exceptions, functions, variables, and constants.
-- [Ruff `pep8-naming` rules (`N801`–`N818`)](https://docs.astral.sh/ruff/rules/#pep8-naming-n) — machine-checked PEP 8 naming rules.
-- [FastAPI: Bigger Applications – Multiple Files](https://fastapi.tiangolo.com/tutorial/bigger-applications/) and [Dependencies (`Annotated`)](https://fastapi.tiangolo.com/tutorial/dependencies/).
+- [Ruff `pep8-naming` rules (`N801`–`N818`, `N999`)](https://docs.astral.sh/ruff/rules/#pep8-naming-n) and [stdlib module shadowing (`A005`)](https://docs.astral.sh/ruff/rules/stdlib-module-shadowing/) — machine-checked naming rules.
+- [pytest Good Practices](https://docs.pytest.org/en/stable/explanation/goodpractices.html) — test discovery, import modes, and duplicate basenames.
+- [FastAPI: Bigger Applications – Multiple Files](https://fastapi.tiangolo.com/tutorial/bigger-applications/), [Dependencies (`Annotated`)](https://fastapi.tiangolo.com/tutorial/dependencies/), and [Generating SDKs (`operationId`)](https://fastapi.tiangolo.com/advanced/generate-clients/).
 - [Pydantic Alias Generator (`to_camel`, `to_snake`, `AliasGenerator`)](https://docs.pydantic.dev/latest/api/config/#pydantic.config.ConfigDict.alias_generator) and [pydantic-settings](https://docs.pydantic.dev/latest/concepts/pydantic_settings/).
-- [Django Coding Style](https://docs.djangoproject.com/en/stable/internals/contributing/writing-code/coding-style/) and [Django REST Framework Routers & ViewSets](https://www.django-rest-framework.org/api-guide/routers/).
+- [Django Coding Style](https://docs.djangoproject.com/en/stable/internals/contributing/writing-code/coding-style/), [system checks (field and model names)](https://docs.djangoproject.com/en/stable/ref/checks/), and [applications (`AppConfig.label`)](https://docs.djangoproject.com/en/stable/ref/applications/).
+- [Django REST Framework Routers](https://www.django-rest-framework.org/api-guide/routers/) and [ViewSets (`@action` names and URLs)](https://www.django-rest-framework.org/api-guide/viewsets/).
 
 ### TypeScript / Node.js / React / Next.js / Expo / Vue / Svelte
 
 - [TypeScript Coding Guidelines](https://github.com/microsoft/TypeScript/wiki/Coding-guidelines) and [TypeScript Do's and Don'ts](https://www.typescriptlang.org/docs/handbook/declaration-files/do-s-and-don-ts.html).
-- [NestJS First Steps / Modules & Controllers](https://docs.nestjs.com/controllers) — CLI dot-suffixed `kebab-case` file conventions.
+- [NestJS First Steps](https://docs.nestjs.com/first-steps) and [Controllers](https://docs.nestjs.com/controllers) — CLI dot-suffixed `kebab-case` file conventions.
 - [React Docs: Custom Hooks](https://react.dev/learn/reusing-logic-with-custom-hooks#hook-names-always-start-with-use), [Responding to Events](https://react.dev/learn/responding-to-events), and [`eslint-plugin-react-hooks`](https://www.npmjs.com/package/eslint-plugin-react-hooks).
-- [Next.js App Router File-system Conventions](https://nextjs.org/docs/app/api-reference/file-conventions) and [Project Structure](https://nextjs.org/docs/app/getting-started/project-structure).
-- [Expo Router File Conventions & Platform Extensions](https://docs.expo.dev/router/create-pages/) and [Not Found Routes](https://docs.expo.dev/router/error-handling/).
-- [Vue 3 Style Guide](https://vuejs.org/style-guide/rules-essential.html) (multi-word component rule) and [Nuxt Directory Structure (`server/`)](https://nuxt.com/docs/guide/directory-structure/server).
-- [SvelteKit Routing](https://svelte.dev/docs/kit/routing) (`+page`, `+layout`, `+server`, `.svelte.ts` runes modules).
+- [Next.js App Router File-system Conventions](https://nextjs.org/docs/app/api-reference/file-conventions), [Project Structure](https://nextjs.org/docs/app/getting-started/project-structure), [Parallel Routes (`default`)](https://nextjs.org/docs/app/api-reference/file-conventions/parallel-routes), [`not-found`](https://nextjs.org/docs/app/api-reference/file-conventions/not-found), and [icons](https://nextjs.org/docs/app/api-reference/file-conventions/metadata/app-icons).
+- [Next.js 16 upgrade guide](https://nextjs.org/docs/app/guides/upgrading/version-16), [middleware to proxy](https://nextjs.org/docs/messages/middleware-to-proxy), and [dynamic segment checks (source)](https://github.com/vercel/next.js/blob/v16.5.3/packages/next/src/shared/lib/router/utils/sorted-routes.ts).
+- [Expo Router File Conventions & Platform Extensions](https://docs.expo.dev/router/create-pages/), [Not Found Routes](https://docs.expo.dev/router/error-handling/), [API routes](https://docs.expo.dev/router/web/api-routes/), [middleware](https://docs.expo.dev/router/web/middleware/), [shared routes](https://docs.expo.dev/router/advanced/shared-routes/), and [reserved paths](https://docs.expo.dev/router/reference/reserved-paths/).
+- [Android resource filename error (APT0000)](https://learn.microsoft.com/en-us/dotnet/android/messages/apt0000) — allowed characters in `res/`.
+- [Vue 3 Style Guide](https://vuejs.org/style-guide/rules-essential.html) (multi-word component rule) and [strongly recommended rules](https://vuejs.org/style-guide/rules-strongly-recommended.html) (filename and prop casing).
+- Nuxt 4: [`components/`](https://nuxt.com/docs/4.x/directory-structure/app/components), [`server/`](https://nuxt.com/docs/4.x/directory-structure/server), [`server/api/`](https://nuxt.com/docs/4.x/directory-structure/server/api), [upgrade guide (`app/` layout)](https://nuxt.com/docs/4.x/getting-started/upgrade), and [Nuxt ESLint exemptions (multi-word rule)](https://github.com/nuxt/eslint/blob/main/packages/eslint-config/src/configs/disables.ts).
+- [SvelteKit Routing](https://svelte.dev/docs/kit/routing) (`+page`, `+layout`, `+server`), [Advanced routing](https://svelte.dev/docs/kit/advanced-routing) (matchers, layout resets), and [Migrating to SvelteKit 3](https://svelte.dev/docs/kit/migrating-to-sveltekit-3) (`#lib`, `src/params.ts`, server-only and remote filenames).
 
 ### Go, Java (Spring Boot), and C# (.NET)
 
 - [Effective Go: Names](https://go.dev/doc/effective_go#names) and [Go Style Decisions / CodeReviewComments](https://google.github.io/styleguide/go/decisions).
-- [Oracle Java Code Conventions: Naming](https://www.oracle.com/java/technologies/javase/codeconventions-namingconventions.html) and [Spring Boot Structuring Your Code](https://docs.spring.io/spring-boot/reference/using/structuring-your-code.html).
-- [Microsoft C# Coding Conventions](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/coding-style/coding-conventions) and [.NET General Naming Conventions](https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/general-naming-conventions).
+- [`go` command: build constraints](https://pkg.go.dev/cmd/go#hdr-Build_constraints) and [the GOOS/GOARCH list (source)](https://github.com/golang/go/blob/master/src/internal/syslist/syslist.go).
+- [Oracle Java Code Conventions: Naming](https://www.oracle.com/java/technologies/javase/codeconventions-namingconventions.html) and [Google Java Style: constants](https://google.github.io/styleguide/javaguide.html#s5.2.4-constant-names).
+- [Spring Boot Structuring Your Code](https://docs.spring.io/spring-boot/reference/using/structuring-your-code.html), [Spring Data custom implementations (`*Impl`)](https://docs.spring.io/spring-data/jpa/reference/repositories/custom-implementations.html), and [Maven Failsafe test inclusion](https://maven.apache.org/surefire/maven-failsafe-plugin/examples/inclusion-exclusion.html).
+- [Microsoft C# Identifier Names](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/coding-style/identifier-names), [ASP.NET Core 3.0 breaking changes (`Async` trimmed from action names)](https://learn.microsoft.com/en-us/dotnet/core/compatibility/3.0), and [.NET General Naming Conventions](https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/general-naming-conventions).
 
 ## Agent Skills format
 

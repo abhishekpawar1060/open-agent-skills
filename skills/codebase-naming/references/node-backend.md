@@ -11,8 +11,9 @@ ORM integration layers (Prisma / Drizzle).
   `*.module.ts`). Express, Fastify, and Hono do not enforce a file layout, so
   match the existing repository convention (`kebab-case.ts` vs `camelCase.ts`)
   and keep it uniform across all modules.
-- **TypeScript / runtime:** Use lowercase ASCII paths to avoid case-sensitivity
-  issues between macOS/Windows and Linux containers.
+- **Greenfield default:** lowercase `kebab-case` paths, because import casing must
+  match the file exactly on Linux. This is not a TypeScript rule; keep
+  `camelCase.ts` where the repo uses it.
 - **Out of scope:** SQL/MongoDB schema, table, and index names inside Prisma
   `@@map` or Drizzle `pgTable("...")` are database-object conventions.
 
@@ -32,7 +33,8 @@ ORM integration layers (Prisma / Drizzle).
 | Exception Filter | `<purpose>.filter.ts` | `HttpExceptionFilter` |
 | Middleware | `<purpose>.middleware.ts` | `RequestIdMiddleware` |
 | Custom Decorator | `<name>.decorator.ts` | `CurrentUser`, `Roles` |
-| Unit / E2E test | `<target>.spec.ts` / `<feature>.e2e-spec.ts` | — |
+| Gateway / Resolver / GraphQL input / Interface | `events.gateway.ts`, `users.resolver.ts`, `create-user.input.ts`, `user.interface.ts` | `EventsGateway`, `UsersResolver`, `CreateUserInput`, `User` |
+| Unit / E2E test | `<feature>.<role>.spec.ts` (`users.service.spec.ts`) / `<feature>.e2e-spec.ts` | — |
 
 - Organize NestJS code by feature directory (`src/users/users.module.ts`,
   `src/users/dto/create-user.dto.ts`), not giant shared `src/controllers/` and

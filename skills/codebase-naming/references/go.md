@@ -16,6 +16,13 @@ tests.
   - Files ending in `_test.go` are compiled only during `go test`.
   - Files with OS/arch suffixes (`_linux.go`, `_windows_amd64.go`) are build
     constraints recognized by `go build`.
+  - Never end a non-platform filename in a GOOS/GOARCH word (`js`, `ios`,
+    `android`, `windows`, `arm`, `wasm`, ...), with or without `_test`.
+    `report_js.go` builds only for `GOOS=js`; elsewhere the symptom is
+    `undefined: X`. Reorder it (`js_report.go`) or rename it.
+  - `_unix.go` is **not** an implicit constraint. `unix` works only as a tag, so
+    `signal_unix.go` must also carry `//go:build unix`; without it the file
+    compiles on Windows too.
 - **Idiomatic Go conventions (Effective Go & Google Go Style Guide):** Short
   single-word lowercase packages, initialism casing, no `Get` prefix on getters,
   `-er` interfaces, and avoiding package-name stutter.
@@ -28,7 +35,7 @@ tests.
 | Binary entrypoint directory | `cmd/<binary-name>/main.go` | `cmd/api/main.go`, `cmd/worker/main.go` | Putting multiple `main.go` files in repo root |
 | Private application/library packages | `internal/<package>/` | `internal/auth/`, `internal/orders/` | Exposing internal-only packages at top level |
 | Source file (`.go`) | Lowercase `snake_case.go` (or single lowercase word) | `server.go`, `token_validator.go`, `order_handler.go` | `TokenValidator.go`, `token-validator.go` |
-| Platform-specific source file | `<name>_<goos>.go` or `<name>_<goos>_<goarch>.go` | `signal_unix.go`, `paths_windows.go` | Ad-hoc platform names like `windowsPaths.go` |
+| Platform-specific source file | `<name>_<goos>.go` or `<name>_<goos>_<goarch>.go` | `signal_linux.go`, `paths_windows.go`, `asm_linux_arm64.go` | Ad-hoc platform names like `windowsPaths.go` |
 | Test file | `<target>_test.go` | `token_validator_test.go` | `token_validator.spec.go` |
 | Test package (black-box) | `package <pkg>_test` | `package auth_test` | Using `_test` suffix for non-test packages |
 

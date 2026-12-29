@@ -21,9 +21,9 @@ project's established style; where none exists, use the recommendations below.
 
 | Object | MongoDB rule or limit | Recommended pattern | Example |
 | --- | --- | --- | --- |
-| Database | Non-empty and fewer than 64 bytes. Names cannot contain a null byte. Character restrictions vary by operating system; see the limits reference. | Lowercase app and environment, separated by `_` or `-`; use one style consistently. Avoid names differing only by case. | `orders_prod` |
+| Database | Non-empty and fewer than 64 bytes. Names cannot contain a null byte. Character restrictions vary by operating system; see the limits reference. | Lowercase app and environment, separated by `_` or `-`; use one style consistently. Two databases whose names differ only by case are rejected. | `orders_prod` |
 | Collection | Non-empty; cannot contain `$` or a null byte; cannot start with `system.` or contain `.system.`. The first character should be a letter or `_`. | Plural noun in the project's chosen casing. Avoid punctuation that requires special collection access APIs. | `customers`, `orderItems` |
-| Full namespace | `<database>.<collection>` is limited to 255 bytes for unsharded collections/views and 235 bytes for sharded collections/views. | Keep each component concise enough that the full namespace remains within the limit. | `orders_prod.orderItems` |
+| Full namespace | `<database>.<collection>` is limited to 255 bytes for unsharded collections and views; 235 bytes for sharded collections; on Atlas Free and Flex clusters, 95 bytes for the namespace and 38 bytes for the database name. | Keep each component concise enough that the full namespace remains within the limit. | `orders_prod.orderItems` |
 
 MongoDB uses `admin`, `local`, and `config` as system databases. Do not use
 those names for application databases. Database character rules are
@@ -36,6 +36,12 @@ MongoDB permits collection names with some characters that are inconvenient in
 shells and tools. Use ordinary letters, digits, and underscores for portable,
 easy-to-query names. In `mongosh`, unusual names may require
 `db.getCollection("name")` instead of property access.
+
+ODMs may derive the collection name. Mongoose lowercases and pluralizes the
+model name (`OrderItem` becomes `orderitems`, not `orderItems`), so queries
+silently hit another, empty collection. When the collection name is chosen or
+already exists, set it explicitly:
+`new Schema({...}, { collection: "orderItems" })`.
 
 ## Fields and document shape
 
@@ -63,6 +69,12 @@ Client-Side Field Level Encryption, among other restrictions. They also require
 special query/update operators and can cause import/export or Extended JSON
 problems. Avoid them for application fields unless interoperating with an
 external format requires them.
+
+On collections with a self-managed `$text` index, `language` is a control field.
+Unsupported values fail with `language override unsupported`; supported ones
+silently change stemming. Name application data `locale` or
+`programmingLanguage`, or set `language_override` to an unused field name when
+creating the index.
 
 Use BSON `Date` for instants and document the application's timezone handling.
 For a date with no time-of-day meaning, choose a consistent representation and
@@ -140,8 +152,10 @@ the indexed keys.
 - Name `$lookup`'s `as` output after the related collection or result, such as
   `orderItems`. It creates an array field and overwrites an existing field with
   the same name, so check for collisions.
-- Name user-defined `$lookup.let` variables in the project's regular variable
-  style. MongoDB system variables use names such as `$$ROOT` and `$$NOW`; do not
+- User-defined aggregation variables (`$lookup.let`, `$let`, and `as` in
+  `$map`/`$filter`) must start with a lowercase ASCII letter or a non-ASCII
+  character, then letters, digits, or `_`. `orderId` works; `OrderId` and
+  `_orderId` are rejected and the pipeline fails. MongoDB system variables use names such as `$$ROOT` and `$$NOW`; do not
   treat their uppercase style as a requirement for application fields.
 - For temporary fields created during a pipeline, use a clear name and remove
   internal-only fields before returning results when necessary. Prefixes such
@@ -157,7 +171,10 @@ non-personal names and follow the team's identity and infrastructure standards.
 | Service user | `<service>_<environment>_<purpose>` | `orders_prod_readwrite` | MongoDB usernames are scoped to an authentication database. Never include a password or secret in a name. |
 | Custom role | `<resource><AccessLevel>` or the team's role style | `ordersReadWrite` | MongoDB has built-in role names, but custom role names are application-defined. Grant only the permissions needed. |
 | Replica set | Short application/environment label | `orders-prod-rs01` | The replica set configuration name must match `replication.replSetName` / `--replSet`; use the same value consistently across members and clients. |
-| Atlas cluster | Short stable deployment label | `orders-prod-01` | Atlas cluster names are limited to 64 characters, and their first 23 characters must be unique within the project. The 23rd character cannot be `-` when the name is at least 23 characters; names shorter than 23 characters cannot end in `-`. Do not include sensitive information. |
+| Atlas cluster | Short stable deployment label | `orders-prod-01` | At most 64 characters (23 in peering-only mode), starting with a letter or digit; the first 23 must be unique in the project. Put every hyphen within the first 21 characters: the pattern below rejects a later or trailing hyphen. Prefer 22 characters or fewer. Do not include sensitive information. |
+
+Atlas publishes this cluster-name pattern:
+`^[a-zA-Z0-9][a-zA-Z0-9-]{0,21}(?<!-)\w{0,42}$`.
 
 MongoDB does not prescribe universal naming patterns for service users, custom
 roles, or replica sets. Treat the examples as recommendations and confirm
@@ -184,5 +201,9 @@ current limits for the MongoDB Server version or Atlas configuration in use.
 - [Views](https://www.mongodb.com/docs/manual/core/views/) — read-only behavior.
 - [Time-Series Collections](https://www.mongodb.com/docs/manual/core/timeseries/timeseries-procedures/) and [Time-Series Considerations](https://www.mongodb.com/docs/manual/core/timeseries/timeseries-considerations/) — `timeField` and `metaField`.
 - [Aggregation `$lookup`](https://www.mongodb.com/docs/manual/reference/operator/aggregation/lookup/) — output field and `let` variables.
+- [Aggregation Variables](https://www.mongodb.com/docs/manual/reference/aggregation-variables/) — user variable name syntax and system variables.
+- [Text index language field](https://www.mongodb.com/docs/manual/core/indexes/index-types/index-text/specify-language-text-index/use-any-field-to-specify-language/) — `language` and `language_override`.
+- [Mongoose Models](https://mongoosejs.com/docs/models.html) — derived collection names.
 - [Replica Set Configuration](https://www.mongodb.com/docs/manual/reference/replica-configuration/) — replica set name configuration.
 - [Atlas cluster naming](https://www.mongodb.com/docs/atlas/tutorial/create-new-cluster/) and [Atlas Service Limits](https://www.mongodb.com/docs/atlas/reference/atlas-limits/) — cluster name restrictions.
+- Atlas [Free](https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/) and [Flex](https://www.mongodb.com/docs/atlas/reference/flex-limitations/) cluster limits — shorter namespace and database names.

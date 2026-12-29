@@ -20,12 +20,10 @@ can be changed separately, subject to the cluster's capabilities and operational
 constraints. To change a topic name, create a replacement and migrate producers,
 consumers, retained data, ACLs, and monitoring deliberately.
 
-There is a practical collision hazard between periods and underscores. Kafka's
-current topic validation normalizes periods to underscores when detecting
-collisions, so a name such as `orders.created` can conflict with
-`orders_created`. The topic CLI also warns against mixing the two because some
-metric names collapse them. Prefer one separator style across a cluster or
-namespace, and verify this behavior against the Kafka release in use.
+Periods and underscores collide. Creating `orders_created` when
+`orders.created` exists is rejected, because Kafka compares names after
+replacing periods with underscores (metric names collapse them the same way).
+`-` is not affected. Use one separator style across a cluster.
 
 | Topic rule | Guidance |
 | --- | --- |
@@ -55,7 +53,7 @@ domain, entity or stream, and message purpose. A practical default is:
 Examples:
 
 ```text
-commerce.order.created
+commerce.order.events
 commerce.payment.authorized
 identity.user.profile
 analytics.web.events
@@ -65,6 +63,14 @@ Choose periods or hyphens as the hierarchy delimiter and apply the choice
 consistently. The examples use periods, but periods are a convention, not a
 Kafka requirement. Given the period/underscore collision behavior, avoid using
 underscores as an alternate delimiter in the same topic namespace.
+
+Decide granularity before naming. Kafka orders records only within a partition,
+so splitting one entity's events across topics loses their order. If consumers
+need the events of one entity in order (created, paid, cancelled), use one topic
+per entity stream, such as `commerce.order.events`, keyed by order ID, with the
+event type in the payload or a header and a record-name subject strategy if you
+use Schema Registry. Use one topic per event type, as in
+`commerce.order.created`, only when cross-type ordering does not matter.
 
 Name a topic for the durable data contract, not a transient deployment detail.
 Avoid embedding a region, pod, hostname, build number, team member, or
@@ -80,7 +86,7 @@ commands describe requested work (`order.create`). Use a request/reply pattern
 only when the application needs it and document correlation and reply routing.
 These are messaging design conventions, not Kafka syntax rules. Avoid
 overloading one topic with unrelated message contracts just to reduce topic
-count.
+count; different events of one entity are related and can share a topic.
 
 For state or changelog topics, use a suffix such as `.state` or `.changelog`
 only when it helps operators recognize the topic's role. Set and document the
@@ -89,10 +95,21 @@ corresponding Kafka behavior, such as `cleanup.policy=compact` or
 that records have useful keys. For retry and dead-letter topics, follow the
 framework or connector's expected names, identify the owning consumer or
 pipeline when isolation requires it, and document retention and replay
-procedures. Kafka does not impose one universal retry or DLQ naming scheme.
+procedures.
 
-Names can help humans find topics but do not enforce authorization or data
-classification. Use ACLs and governance controls for access. Add a sensitivity
+Kafka has no universal retry or DLQ scheme, with one exception: a share group's
+DLQ topic (`errors.deadletterqueue.topic.name`, Kafka 4.4 docs) must start with
+the broker's `errors.deadletterqueue.topic.name.prefix`, default `dlq.`. A name
+such as `commerce.order.dlq` breaks that default. Spring Kafka `@RetryableTopic`
+defaults to `<topic>-retry-<index or delay>` and `<topic>-dlt`. Provision topics
+and ACLs for the exact names the framework generates.
+
+A name alone grants nothing, but prefixed ACLs
+(`--resource-pattern-type prefixed`) make the leading segments an authorization
+boundary. Put the owning domain or team first, and use the same prefix for
+topics, group IDs, and transactional IDs. End the ACL prefix with the delimiter:
+`payments.`, not `payments`, which also matches `payments-internal`. Enforce
+patterns with prefixed ACLs or `create.topic.policy.class.name`. Add a sensitivity
 label to a name only when a policy or operating model depends on it, and never
 put secrets or personal data in names.
 
@@ -122,6 +139,11 @@ globally unique. Avoid making it so granular that dashboards and metrics become
 high-cardinality. Use an instance suffix only when it distinguishes clients
 that operators actually need to inspect.
 
+`client.id` is also a quota key. All clients with the same (user, client-id)
+share one quota, so adding or changing an instance suffix can bypass or multiply
+that quota. Check `kafka-configs.sh --describe --entity-type clients` before
+changing it.
+
 ### Kafka Streams `application.id`
 
 Kafka Streams uses `application.id` as the default consumer `group.id`, a client
@@ -148,12 +170,37 @@ partition count, replication, and compaction, and keep them distinct from
 application data topics. Do not manually produce application records to these
 worker state topics.
 
-Debezium relational source connectors default to topic names based on
-`<topic.prefix>.<schema>.<table>`. Connector configuration, topic naming
-strategies, and transformations can change that format. Treat generated CDC
+The worker `group.id` must not match any consumer group ID. A sink connector
+consumes as group `connect-<connector-name>` unless overridden, so renaming the
+connector abandons its committed offsets. Pin the old group with
+`consumer.override.group.id` when renaming. Include these names in ACLs and lag
+alerts.
+
+Debezium default data topics differ by connector:
+
+| Connector | Default topic |
+| --- | --- |
+| PostgreSQL, Oracle | `<topic.prefix>.<schema>.<table>` |
+| MySQL | `<topic.prefix>.<database>.<table>` |
+| SQL Server | `<topic.prefix>.<database>.<schema>.<table>` |
+
+The SQL Server docs' pattern line omits the database, but their examples and the
+connector source include it. Characters that are invalid in topic names are
+replaced with `_`, so tables `a$b` and `a_b` can land in the same topic. With
+MySQL, SQL Server, and Oracle, a topic named exactly `<topic.prefix>` can also
+carry schema-change events (`include.schema.changes`).
+
+Connector configuration, topic naming
+strategies, and transformations can change these formats. Treat generated CDC
 topics as an integration contract: choose a stable, descriptive prefix, account
 for schema and table identifiers, and verify the exact output with the
 connector/version and source database in use.
+
+MirrorMaker 2 names replicated topics `<source-cluster-alias>.<topic>` by
+default, so `commerce.order.events` becomes `us-west.commerce.order.events`. Keep
+aliases short and without dots, reserve their length, and make sure prefixed
+ACLs and regex subscriptions on the target account for the alias. Changing the
+separator to `_` can cause collisions after normalization.
 
 Generated names must still fit Kafka's topic constraints. Review prefixes and
 suffixes together with the longest expected schema/table or connector name,
@@ -182,8 +229,11 @@ If using CloudEvents, follow the CloudEvents Kafka binding's header rules
 rather than inventing a competing format.
 
 Schema Registry subject names are a separate namespace from Kafka topic names
-and are product-specific. For Confluent Schema Registry, the default
-`TopicNameStrategy` uses `<topic>-key` and `<topic>-value`; the optional
+and are product-specific. Recent Confluent clients default to
+`AssociatedNameStrategy` (Java 8.0.4, 8.1.2, 8.2.2, 8.3.0 and later): it uses the
+topic's explicit subject association if one exists, otherwise
+`TopicNameStrategy` (`<topic>-key`, `<topic>-value`), which was the default on
+earlier clients. The optional
 `TopicRecordNameStrategy` uses `<topic>-<fully-qualified-record-name>`, and
 `RecordNameStrategy` uses the fully qualified record name. Select a strategy
 based on schema reuse and compatibility boundaries, and coordinate it with
@@ -229,9 +279,14 @@ migration:
 - [Apache Kafka source: `TopicCommand.java`](https://github.com/apache/kafka/blob/trunk/tools/src/main/java/org/apache/kafka/tools/TopicCommand.java) - CLI warning about period/underscore collisions.
 - [Apache Kafka Consumer Configs](https://kafka.apache.org/44/configuration/consumer-configs/) - `group.id`, `group.instance.id`, and offset reset behavior.
 - [Apache Kafka Producer Configs](https://kafka.apache.org/44/configuration/producer-configs/) - `client.id` behavior.
+- [Apache Kafka: Multi-Tenancy](https://kafka.apache.org/44/operations/multi-tenancy/) - hierarchical names and prefixed ACLs.
+- [Apache Kafka Broker Configs](https://kafka.apache.org/44/configuration/broker-configs/) - share-group DLQ prefix and topic creation policy.
+- [Apache Kafka Design](https://kafka.apache.org/44/design/design/) - client quotas keyed by user and client ID.
+- [Apache Kafka: Geo-Replication](https://kafka.apache.org/44/operations/geo-replication-cross-cluster-data-mirroring/) - MirrorMaker 2 topic renaming.
+- [Spring Kafka retry topic naming](https://docs.spring.io/spring-kafka/reference/retrytopic/topic-naming.html) - generated retry and DLT names.
 - [Kafka Streams configuration](https://kafka.apache.org/44/streams/developer-guide/config-streams/) - `application.id` and its scope.
 - [Kafka Streams topic management](https://kafka.apache.org/44/streams/developer-guide/manage-topics/) - application internal topics and naming behavior.
 - [Kafka Connect configuration](https://kafka.apache.org/44/configuration/kafka-connect-configs/) and [User Guide](https://kafka.apache.org/44/kafka-connect/user-guide/) - worker state topic settings and requirements.
-- [Debezium PostgreSQL connector documentation](https://debezium.io/documentation/reference/connectors/postgresql.html) - an example of generated relational topic names and custom topic routing.
-- [Confluent Schema Registry subject naming strategies](https://docs.confluent.io/platform/8.4/schema-registry/fundamentals/serdes-develop/overview.html) - product-specific subject naming formats.
+- Debezium connectors for [PostgreSQL](https://debezium.io/documentation/reference/connectors/postgresql.html), [MySQL](https://debezium.io/documentation/reference/stable/connectors/mysql.html), and [SQL Server](https://debezium.io/documentation/reference/stable/connectors/sqlserver.html) - default topic names, sanitization, and routing.
+- [Confluent Schema Registry subject naming strategies](https://docs.confluent.io/platform/current/schema-registry/fundamentals/serdes-develop/index.html) and [explicit topic-subject associations](https://docs.confluent.io/platform/current/schema-registry/fundamentals/explicit-topic-subject-associations.html) - product-specific subject naming formats and the current default.
 - [CloudEvents Kafka protocol binding](https://github.com/cloudevents/spec/blob/main/cloudevents/bindings/kafka-protocol-binding.md) - Kafka header mapping for CloudEvents.

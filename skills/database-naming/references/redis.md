@@ -45,7 +45,7 @@ so parsing and ACL patterns remain unambiguous.
 | List/set/sorted-set key | Same key rules as any other key. | Name the entity and collection purpose, not just its Redis type. | `shop:prod:user:123:recent_views` |
 | Stream key | A stream is a Redis value stored under a normal key. | Name the event source or domain. | `orders:prod:events` |
 | Pub/Sub channel | Separate from the Redis keyspace and logical database numbers. | Namespace by app, environment, domain, and event. | `orders:prod:payment:authorized` |
-| ACL user | Usernames are case-sensitive strings. | Name the service or operator identity; avoid human or secret data unless identity policy requires it. | `orders-api-prod` |
+| ACL user | Usernames are case-sensitive and cannot contain spaces. | Name the service or operator identity; avoid human or secret data unless identity policy requires it. | `orders-api-prod` |
 
 A key maps to one Redis value of one type. Reuse a key for a different data
 shape only as part of a deliberate migration: commands can return `WRONGTYPE`
@@ -61,14 +61,15 @@ the deployment could move to Cluster.
 ## Naming conventions by use
 
 - **Entity hashes:** Name the top-level key after the entity and identifier,
-  such as `user:123`; use concise attribute names such as `name`, `email`, and
+  such as `shop:prod:user:123`; use concise attribute names such as `name`, `email`, and
   `created_at` inside the hash. Avoid repeating `user_` in every hash field
   unless it clarifies a nested or external schema.
 - **Lists and sets:** Name the contents or relationship, such as
-  `user:123:recent_views` or `article:42:liked_by`. A plural collection noun
+  `shop:prod:user:123:recent_views` or `shop:prod:article:42:liked_by`. A plural collection noun
   is helpful but not mandatory.
 - **Sorted sets:** Include the ranked or scored concept when it helps clarify
-  the meaning, such as `leaderboard:weekly` or `product:42:related`.
+  the meaning, such as `shop:prod:leaderboard:weekly` or
+  `shop:prod:product:42:related`.
 - **Counters:** Name the counted event or entity and its scope, such as
   `api:prod:requests:2026-12-14`; encode a time bucket only when the data model
   actually partitions counts by time.
@@ -79,11 +80,17 @@ the deployment could move to Cluster.
   Stream consumer names are case-sensitive; choose one casing convention.
 - **Pub/Sub:** Channel names are not keys and Pub/Sub is not persisted keyspace
   data. Use a channel pattern such as `<app>:<env>:<domain>:<event>` and keep
-  publishers and subscribers on the same documented convention.
+  publishers and subscribers on the same documented convention. Exception:
+  shard channels (`SPUBLISH`/`SSUBSCRIBE`, 7.0+) are hashed to a Cluster slot
+  like keys. Put a hash tag in the channel name to co-locate it with related
+  keys, and avoid one tag for all channels.
 - **Lua scripts and Redis Functions:** Use the key naming scheme above for
   every key passed through `KEYS`. In Cluster deployments, scripts and
   multi-key operations must use keys in the same hash slot; do not construct
-  undeclared key names dynamically in a script.
+  undeclared key names dynamically in a script. Library and function names are
+  engine-restricted to `[A-Za-z0-9_]+`, and function names are unique across all
+  libraries. Use `<app>_<action>` such as `orders_reserve_stock`;
+  `orders:reserve` and `orders-reserve` are rejected.
 
 These are local conventions, not Redis syntax requirements. Keep field, list,
 set member, stream payload, and channel naming aligned with the application's
@@ -97,8 +104,8 @@ hash tag lets related keys land in the same slot for multi-key commands,
 transactions, or scripts:
 
 ```text
-cart:{user-123}:items
-cart:{user-123}:metadata
+shop:prod:cart:{user-123}:items
+shop:prod:cart:{user-123}:metadata
 ```
 
 Use a hash tag only when operations need keys to share a slot. A broad tag
@@ -136,12 +143,23 @@ Redis ACL key permissions use glob-style key patterns. A stable prefix such as
 keys. Choose delimiter boundaries carefully: a broad pattern like `order*`
 can also match similarly prefixed applications. Redis ACL users are
 case-sensitive; avoid using case alone to distinguish identities. Give users
-only the commands, keys, and Pub/Sub channels they need.
+only the commands, keys, and Pub/Sub channels they need. If a dedicated instance
+uses shorter keys without app and environment, write its ACL patterns to match;
+`orders:prod:*` does not cover `order:8472`.
+
+Channels are granted separately with `&<pattern>`; new users have none by
+default since 7.0. `PSUBSCRIBE` needs a granted pattern that is literally
+identical, so grant each pattern subscribers will use: `&orders:prod:*` does not
+permit `PSUBSCRIBE orders:prod:payment:*`.
 
 Use prefixes to make key families discoverable, but do not treat them as
 physical folders or depend on one giant enumeration. `KEYS` scans the whole
 keyspace and can block the server on large datasets; use `SCAN` for incremental
 keyspace iteration, and use a specific namespace pattern where possible.
+
+`RENAME` silently overwrites an existing destination key, and in Cluster both
+names must hash to the same slot. To change a key scheme in use, write both
+names, backfill, move readers, then delete the old keys.
 
 ## Review checklist
 
@@ -162,14 +180,16 @@ keyspace iteration, and use a specific namespace pattern where possible.
 
 - [Keys and values](https://redis.io/docs/latest/develop/using-commands/keyspace/) — key formats, namespaces, maximum key size, logical databases, and expiration.
 - [Redis Cluster specification](https://redis.io/docs/latest/operate/oss_and_stack/reference/cluster-spec/) — hash slots, hash tags, and Cluster's database behavior.
-- [Scale with Redis Cluster](https://redis.io/docs/latest/management/scaling/) — multi-key operations and hash tags.
+- [Scale with Redis Cluster](https://redis.io/docs/latest/operate/oss_and_stack/management/scaling/) — multi-key operations and hash tags.
 - [Redis data types](https://redis.io/docs/latest/develop/data-types/) — key-associated data structures.
-- [Redis hashes](https://redis.io/docs/latest/manual/data-types/hashes/) — hash fields and field expiration version notes.
+- [Redis hashes](https://redis.io/docs/latest/develop/data-types/hashes/) — hash fields and field expiration version notes.
 - [Redis Streams](https://redis.io/docs/latest/develop/data-types/streams/) and [`XREADGROUP`](https://redis.io/docs/latest/commands/xreadgroup/) — stream groups and consumer identities.
-- [Redis Pub/Sub](https://redis.io/docs/latest/manual/pubsub/) — channels are separate from the keyspace.
+- [Redis Pub/Sub](https://redis.io/docs/latest/develop/pubsub/) — channels are separate from the keyspace; sharded Pub/Sub.
 - [Redis ACL](https://redis.io/docs/latest/operate/oss_and_stack/management/security/acl/) — users, key patterns, channels, and command permissions.
 - [`EXPIRE`](https://redis.io/docs/latest/commands/expire/) — TTL behavior and expiration clearing.
 - [`SCAN`](https://redis.io/docs/latest/commands/scan/) — incremental keyspace iteration.
 - [Redis key namespace practices](https://redis.io/blog/5-key-takeaways-for-developing-with-redis/) — colon-delimited naming as an application convention.
 - [Scripting with Lua](https://redis.io/docs/latest/develop/programmability/eval-intro/) and [`EVAL`](https://redis.io/docs/latest/commands/eval/) — script key arguments.
+- [Redis Functions](https://redis.io/docs/latest/develop/programmability/functions-intro/) and [`functions.c`](https://github.com/redis/redis/blob/unstable/src/functions.c) — libraries, and the function-name character check.
+- [`RENAME`](https://redis.io/docs/latest/commands/rename/) — overwrite and hash-slot behavior.
 - [`KEYS`](https://redis.io/docs/latest/commands/keys/) — whole-keyspace scan complexity and command behavior.

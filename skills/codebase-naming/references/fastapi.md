@@ -10,7 +10,7 @@ files in FastAPI / Python projects.
   valid Python identifiers if imported directly (`[a-z_][a-z0-9_]*`); hyphens
   (`user-routes.py`) cannot be imported with standard `import` statements.
 - **PEP 8 & Ruff (`pep8-naming` / `N` rules):** Widely enforced in FastAPI
-  repositories via Ruff or Flake8 (`N801`–`N818`). Check `pyproject.toml` for
+  repositories via Ruff or Flake8 (`N801`–`N818`, `N999`). Check `pyproject.toml` for
   configured rules (`[tool.ruff.lint]`) before proposing changes.
 - **Project structure:** FastAPI does not mandate one directory tree. Match the
   existing layout (`app/` layered vs. `src/<feature>/` domain-modular) before
@@ -25,7 +25,17 @@ files in FastAPI / Python projects.
 | Python module (`.py`) | PEP 8 | `snake_case.py` | `user_service.py`, `auth_dependencies.py` | `UserService.py`, `user-service.py` |
 | Package initializer | Python requirement | `__init__.py` | `app/routers/__init__.py` | Custom names |
 | Entrypoint module | FastAPI convention | `main.py` | `app/main.py` | `ApplicationEntry.py` |
-| Test files | Pytest discovery rule | `test_<module>.py` | `tests/test_users.py`, `tests/api/test_auth.py` | `users.spec.py` |
+| Test files | Pytest discovery rule | `test_*.py` or `*_test.py` (both discovered; follow the repo) | `tests/test_users.py`, `tests/api/test_auth.py` | `users.spec.py` |
+
+- **Module filenames (`N999`, `A005`):** no stdlib name at an import root (repo
+  root, `src/`, or the directory of the script being run). A top-level
+  `logging.py`, `types.py`, or `email.py` shadows the stdlib and breaks unrelated
+  imports; use `log_config.py`. Inside a package (`app/logging.py`) it is safe at
+  runtime and flagged only with Ruff's `strict-checking`.
+- **Duplicate test basenames:** `tests/api/test_auth.py` plus
+  `tests/services/test_auth.py` fails collection unless each directory has
+  `__init__.py` or `--import-mode=importlib` is set. Check this before reusing a
+  test filename.
 
 ### Layered vs. feature-modular layouts
 
@@ -50,7 +60,7 @@ files in FastAPI / Python projects.
 | Local / class variable | PEP 8 / `N806`, `N815` | `snake_case` | `active_items`, `retry_count` |
 | Module constant | PEP 8 | `UPPER_SNAKE_CASE` | `DEFAULT_PAGE_SIZE`, `ACCESS_TOKEN_EXPIRE_MINUTES` |
 | Private / internal member | PEP 8 | Leading single underscore `_name` | `_build_cache_key`, `_parse_header` |
-| Avoid built-in shadowing | `A001`–`A003` | Append trailing `_` if needed, or rename | `type_` / `user_type`, `id_` / `item_id` |
+| Avoid built-in shadowing | `A001`–`A003` | Append trailing `_` if needed, or rename (never `_` on a Django model field: system check error) | `type_` / `user_type`, `id_` / `item_id` |
 
 ## FastAPI-specific objects
 
@@ -69,10 +79,15 @@ files in FastAPI / Python projects.
 
 - Keep URL path segments `kebab-case` and plural (`/user-profiles/{user_id}`),
   while Python path parameters remain `snake_case` (`user_id: UUID`).
-- Remember that FastAPI derives default OpenAPI `operationId` from the path
-  operation function name; keep route function names unique and descriptive
-  across routers (`list_users`, `list_items`) rather than repeating generic
-  names like `get_all` or `index`.
+- **Renaming a handler can break generated clients.** The default `operationId` is
+  function name + path + method (`list_users_users__get`). It is already unique,
+  so duplicate function names in different routers do not collide, but renaming
+  the function **or** the path changes it and renames client methods.
+- Check for a custom `generate_unique_id_function` before naming or renaming a
+  handler. If it returns only `route.name`, function names must be unique across
+  all routers; the docs' `{tag}-{name}` form needs uniqueness only per tag.
+- Prefer descriptive handler names (`list_users`, `list_items`) over `get_all` or
+  `index`; they surface in docs and generated clients.
 
 ### Dependencies and `Annotated` type aliases
 
