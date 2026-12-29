@@ -14,7 +14,7 @@ Use this for a broad contract design or review. For a narrow change, inspect onl
 
 - Do resources, types, operations, identifiers, and relationships match the domain and consumer tasks?
 - Are names consistent, unambiguous, stable, and idiomatic for the selected protocol and existing API?
-- Are field types, formats, units, precision, length, requiredness, nullability, defaults, and mutability defined where they affect clients?
+- Are field types, formats, units, precision, length, requiredness, nullability, defaults, and mutability defined where they affect clients? In new contracts, send 64-bit integers that can exceed 2^53 (IDs, large counters or amounts) as strings in JSON: JavaScript clients silently round them, and ProtoJSON already emits int64/uint64 as strings. Changing an existing numeric field to a string is a breaking change.
 - Are identifiers opaque or structured by contract? Do not encourage clients to parse internal identifiers unless that format is deliberately public and stable.
 - Are enums, unions, extensible fields, and unknown values designed so consumers can handle expected evolution?
 - Do request/response examples conform to the schema and use realistic values without exposing secrets or personal data?

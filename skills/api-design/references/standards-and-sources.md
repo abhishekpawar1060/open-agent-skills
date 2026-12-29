@@ -4,7 +4,13 @@ Use the source that matches the decision. Standards define protocol and document
 
 ## Standards and specifications
 
-- [RFC 9110: HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110.html) — HTTP methods, status codes, representations, idempotency, safety, conditional requests, and caching semantics.
+- [RFC 9110: HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110.html) — HTTP methods, status codes, representations, idempotency, safety, and conditional requests.
+- [RFC 9111: HTTP Caching](https://www.rfc-editor.org/rfc/rfc9111.html) — `Cache-Control`, freshness, validation, shared caches, and authenticated responses.
+- [RFC 10008: The HTTP QUERY Method](https://www.rfc-editor.org/rfc/rfc10008.txt) — safe, idempotent, cacheable queries with a request body.
+- [RFC 7396: JSON Merge Patch](https://www.rfc-editor.org/rfc/rfc7396.html) and [RFC 6902: JSON Patch](https://www.rfc-editor.org/rfc/rfc6902.html) — standard formats for partial updates.
+- [GraphQL over HTTP](https://github.com/graphql/graphql-over-http/blob/main/spec/GraphQLOverHTTP.md) — draft; media types and status codes for GraphQL responses.
+- [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md) — community specification for webhook signing, ids, and rotation.
+- [ProtoJSON format](https://protobuf.dev/programming-guides/json/) — JSON mapping of protobuf messages and its compatibility limits.
 - [RFC 9457: Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457.html) — reusable HTTP error detail representation; optional for API-specific formats.
 - [OpenAPI Specification](https://spec.openapis.org/oas/latest.html) — machine-readable HTTP API interface description. The published latest version during initial research (2026-12-21) was 3.2.1; check compatible tools before choosing it.
 - [JSON Schema specification](https://json-schema.org/specification) — JSON data structure assertions and annotations. It does not replace business validation or authorization.
@@ -20,7 +26,7 @@ Use the source that matches the decision. Standards define protocol and document
 ## Comprehensive style guides
 
 - [Google Cloud API Design Guide](https://cloud.google.com/apis/design) and [Google AIPs](https://google.aip.dev/general) — detailed, coherent guidance for resource-oriented REST/RPC APIs. Useful individual documents: [resources](https://google.aip.dev/121), [pagination](https://google.aip.dev/158), [errors](https://google.aip.dev/193), [compatibility](https://google.aip.dev/180), [stability](https://google.aip.dev/181), [versioning](https://google.aip.dev/185).
-- [Microsoft REST API Guidelines](https://github.com/microsoft/api-guidelines) — broad production REST patterns and explicit organizational conventions.
+- [Azure REST API Guidelines](https://github.com/microsoft/api-guidelines/blob/vNext/azure/Guidelines.md) and [Microsoft Graph REST API Guidelines](https://github.com/microsoft/api-guidelines/blob/vNext/graph/GuidelinesGraph.md) — maintained organizational conventions. The older general `Guidelines.md` in that repository is deprecated; do not cite it.
 - [Azure REST API implementation best practices](https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-implementation) — operational considerations for pagination, limits, async work, reliability, and error contracts.
 - [Azure Web API design best practices](https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design) — resource modeling, versioning tradeoffs, partial responses, multitenancy, and tracing. Some implementation recommendations are Azure-oriented.
 - [AWS API Gateway throttling](https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html) — example of provider-specific throttle controls and best-effort rate/burst targets; not a universal rate-limit specification.

@@ -5,8 +5,9 @@ views, routines, triggers, events, partitions, and aliases. MySQL specifies
 identifier syntax, limits, case behavior, and some object scopes; it does not
 define a universal application naming style. Treat the patterns below as
 recommendations and follow an existing project convention when it is consistent
-and practical. This guide targets MySQL 8.4; check the matching manual for the
-server version and storage engine in use.
+and practical. Checked against MySQL 8.4 LTS and the 9.7 LTS keyword list
+(later releases are numbered YY.M, such as 26.7); check the matching manual for
+the server version and storage engine in use.
 
 ## Recommended baseline
 
@@ -21,7 +22,10 @@ server version and storage engine in use.
   names that require quoting.
 - Avoid reserved words even where quoting would make them legal. Reserved-word
   lists can change between MySQL releases; check the manual for the target
-  version or query `INFORMATION_SCHEMA.KEYWORDS` on the server.
+  version or query `INFORMATION_SCHEMA.KEYWORDS` on the server. 8.4 added
+  `QUALIFY` and `TABLESAMPLE`; 9.7 added `EXTERNAL` and `LIBRARY`. Check against
+  the version you will upgrade to: an unquoted table named `library` works on
+  8.4 and fails on 9.7.
 - Do not encode mutable details such as an owner, server, deployment date, or
   implementation choice unless that detail is part of the object's stable
   identity.
@@ -107,7 +111,7 @@ prefix to make temporary tables distinguishable and reduce accidental shadowing.
 | Column purpose | Recommended pattern | Example |
 | --- | --- | --- |
 | Primary key | `id` for a single-column surrogate key; use a domain key when that is the actual stable identifier. | `id`, `invoice_number` |
-| Foreign key | `<referenced_entity_singular>_id` | `customer_id`, `parent_category_id` |
+| Foreign key | `<referenced_entity_singular>_id`, or `<role>_<entity>_id` | `customer_id`, `billing_address_id` |
 | Boolean | Predicate beginning with `is_`, `has_`, or `can_` | `is_active`, `has_verified_email` |
 | Timestamp / instant | `<event>_at` | `created_at`, `expires_at` |
 | Date without time | `<event>_date` or a clear noun | `birth_date`, `due_date` |
@@ -117,13 +121,16 @@ prefix to make temporary tables distinguishable and reduce accidental shadowing.
 
 Name columns for their meaning, not their SQL type (`price`, not `decimal_value`).
 Use the same spelling for the same concept in every table. A foreign-key column
-should normally have the same name and compatible type as the referenced key.
+needs a type compatible with the referenced key. Name it
+`<referenced_entity_singular>_id`, or `<role>_<entity>_id` when several columns
+reference the same table (`billing_address_id`, `shipping_address_id`). If the
+referenced key is a domain key such as `invoice_number`, reuse that name.
 For composite keys, keep the component order consistent in declarations,
 constraints, and indexes.
 
 Do not use generic names such as `data`, `value`, or `type` when a domain term
-is available. Names such as `value` and `rank` may also need quoting in some
-contexts or conflict with SQL syntax; check the version's keyword list. Avoid
+is available. `rank` is reserved and fails unquoted; `value` is nonreserved and
+legal, but vague. Avoid
 embedding units ambiguously: use names such as `amount_cents`,
 `distance_meters`, or `duration_seconds` when unit clarity matters.
 
@@ -143,12 +150,12 @@ Recommended patterns:
 | Object | Recommended pattern | Example |
 | --- | --- | --- |
 | Primary key | MySQL fixed name `PRIMARY`; no custom name | `PRIMARY` |
-| Foreign-key constraint | `fk_<table>_<column>` or `fk_<table>_<parent_table>` | `fk_order_items_order_id` |
+| Foreign-key constraint | `fk_<table>_<column>` | `fk_order_items_order_id` |
 | Unique index | `uq_<table>_<columns>` | `uq_customers_email` |
 | Check constraint | `chk_<table>_<purpose>` | `chk_orders_total_nonnegative` |
 | Nonunique index | `idx_<table>_<columns>` | `idx_orders_customer_id_created_at` |
 | Full-text index | `ft_<table>_<columns>` | `ft_articles_title_body` |
-| Spatial index | `sp_<table>_<column>` | `sp_locations_position` |
+| Spatial index | `spx_<table>_<column>` (`sp_` reads as stored procedure) | `spx_locations_position` |
 
 MySQL-specific namespace details matter when selecting a pattern:
 
@@ -156,21 +163,24 @@ MySQL-specific namespace details matter when selecting a pattern:
   database. Including the table name is still useful when index names appear in
   logs or monitoring. A unique index enforces uniqueness; its index name is
   distinct from a foreign-key or `CHECK` constraint symbol.
-- Explicit foreign-key constraint symbols must be unique within their schema
-  (database) for a given constraint type. Include the child table in the name
-  to avoid collisions between tables.
-- Constraint types have separate namespaces in MySQL. Constraints of different
-  types can share a name, but use distinct prefixes (`fk_`, `uq_`, `chk_`) to
-  make names understandable and collision-resistant.
-- Do not reuse the same constraint name across different constraint types,
-  even though MySQL permits it. When different constraint types share a name,
+- Foreign-key and `CHECK` constraint names must each be unique in the whole
+  database, not just in their table. A `chk_total_nonnegative` on `orders`
+  blocks the same name on `invoices`; PostgreSQL allows it, so ported DDL can
+  fail here. Always include the child table in the name.
+- Name the referencing column(s) in a foreign key, not the parent table. Two
+  foreign keys from one table to the same parent (`billing_address_id`,
+  `shipping_address_id`) would otherwise get the same name, and the second fails.
+- Do not reuse one name across constraint types. A unique key and a foreign key
+  with the same name on one table fail. Where MySQL does accept a shared
+  name, use distinct prefixes (`fk_`, `uq_`, `chk_`) anyway: when different constraint types share a name,
   generic `ALTER TABLE ... DROP CONSTRAINT` and `ADD CONSTRAINT` operations
   can be ambiguous and fail; use type-specific syntax when working with an
   existing schema that has such collisions.
 - Constraint names and index names have a 64-character limit. Keep names short;
   abbreviate only established terms and preserve the distinguishing table and
-  column/purpose components. MySQL may derive automatic names from table names,
-  so long table names can also cause generated constraint-name failures.
+  column/purpose components. An unnamed foreign key is called `<table>_ibfk_<n>`, so on a
+  table name over 57 characters it fails with an identifier-too-long error.
+  Name the constraint explicitly or shorten the table name.
 - A foreign key includes both a constraint name and an associated index name
   conceptually. The `CONSTRAINT` symbol is the name used to identify the
   constraint; do not assume an `index_name` in the foreign-key syntax names the
@@ -182,6 +192,15 @@ a matching name: index design should reflect query patterns, foreign-key
 requirements, and write/storage costs.
 
 MySQL documents index and primary-key naming in [`CREATE TABLE`](https://dev.mysql.com/doc/refman/8.4/en/create-table.html), foreign-key naming and scope in [FOREIGN KEY constraints](https://dev.mysql.com/doc/refman/8.4/en/create-table-foreign-keys.html), and `CHECK` constraint names in [CHECK constraints](https://dev.mysql.com/doc/refman/8.4/en/create-table-check-constraints.html).
+
+## Renaming tables
+
+`RENAME TABLE` does not carry everything with it:
+
+- Privileges granted on the old table or view name do not move. Grant them again.
+- Foreign keys named `<old_table>_ibfk_*` are renamed; other names, such as
+  `fk_<old_table>_<column>`, keep the old table name. Recreate them if the name
+  must match.
 
 ## Routines, triggers, and events
 
@@ -226,8 +245,9 @@ the event definition. Use separate event names for separate responsibilities.
 
 ## Aliases, CTEs, and query-local names
 
-- Use short but meaningful aliases, especially in joins: `customer`, `order`,
-  or consistent concise forms such as `c` and `o` in a long query. Qualify
+- Use short, meaningful aliases in joins (`cust`, `ord`, or consistent `c`,
+  `o`). Never use the singular of `orders` or `groups` as an alias: `order` and
+  `group` are reserved, so `FROM orders AS order` is a syntax error. Qualify
   columns when more than one source contains the same name.
 - Name Common Table Expressions (CTEs) for the rows or transformation they
   represent, such as `eligible_customers` or `monthly_totals`, rather than
@@ -295,11 +315,12 @@ style: passing a DDL statement only proves the server accepts that identifier.
 - [MySQL 8.4 Reference Manual: Schema Object Names](https://dev.mysql.com/doc/refman/8.4/en/identifiers.html)
 - [Identifier Length Limits](https://dev.mysql.com/doc/refman/8.4/en/identifier-length.html)
 - [Identifier Case Sensitivity](https://dev.mysql.com/doc/refman/8.4/en/identifier-case-sensitivity.html)
-- [Keywords and Reserved Words](https://dev.mysql.com/doc/refman/8.4/en/keywords.html)
+- [Keywords and Reserved Words](https://dev.mysql.com/doc/refman/8.4/en/keywords.html) and the [MySQL 9.7 list](https://docs.oracle.com/cd/E17952_01/mysql-9.7-en/keywords.html)
 - [The INFORMATION_SCHEMA KEYWORDS Table](https://dev.mysql.com/doc/refman/8.4/en/information-schema-keywords-table.html)
 - [CREATE TABLE Statement](https://dev.mysql.com/doc/refman/8.4/en/create-table.html)
 - [CREATE TEMPORARY TABLE Statement](https://dev.mysql.com/doc/refman/8.4/en/create-temporary-table.html)
 - [ALTER TABLE Statement](https://dev.mysql.com/doc/refman/8.4/en/alter-table.html)
+- [RENAME TABLE Statement](https://dev.mysql.com/doc/refman/8.4/en/rename-table.html)
 - [MySQL System Schema](https://dev.mysql.com/doc/refman/8.4/en/system-schema.html)
 - [FOREIGN KEY Constraints](https://dev.mysql.com/doc/refman/8.4/en/create-table-foreign-keys.html)
 - [CHECK Constraints](https://dev.mysql.com/doc/refman/8.4/en/create-table-check-constraints.html)

@@ -11,10 +11,12 @@ in use.
 ## Identifier behavior and shared rules
 
 - PostgreSQL identifiers are limited to 63 **bytes** by default (`NAMEDATALEN`
-  is 64, including the terminating byte). Longer names are truncated. In UTF-8,
+  is 64, including the terminating byte). Longer names are cut to
+  63 bytes with only a NOTICE. In UTF-8,
   a multibyte character can use more than one byte, so do not estimate this
   limit by character count. Names that differ only after the retained bytes can
-  collapse to the same identifier. A custom PostgreSQL build can change the
+  collapse to the same identifier: `CREATE INDEX IF NOT EXISTS` then silently
+  skips the second index. A custom PostgreSQL build can change the
   limit.
 - Unquoted identifiers fold to lowercase. Quoted identifiers preserve case and
   become case-sensitive: `Foo`, `foo`, and `"Foo"` do not all resolve the same
@@ -26,10 +28,13 @@ in use.
 - Avoid reserved keywords. Quoting can make a keyword usable as an identifier,
   but it creates a recurring quoting requirement. Use the PostgreSQL keyword
   list when a proposed name may conflict.
+- Never name a column `user`. Unquoted `SELECT user` is `current_user`, so it
+  silently returns the role name for every row instead of the column. Use
+  `user_id` or `username`. For tables, `users` avoids the reserved word.
 - Avoid names beginning with `pg_`. PostgreSQL reserves that prefix for system
   schemas, and recommends avoiding it for other objects to prevent conflicts
-  with system catalog names. User-created schema names beginning with `pg_`
-  are rejected.
+  with system catalog names. User-created schema and
+  role names beginning with `pg_` are rejected.
 
 ## Databases, schemas, and relations
 
@@ -42,6 +47,10 @@ in use.
 | View | Shares a schema's relation-name namespace with tables, indexes, sequences, materialized views, and other relations. | Domain noun; optional `vw_` prefix if the team wants the type visible. | `active_customers`, `vw_active_customers` |
 | Materialized view | Same relation-name namespace as a regular view/table. | Optional `mv_` prefix if the team distinguishes stored results. | `mv_monthly_revenue` |
 | Sequence | Relation name within a schema. | `<table>_<column>_seq` for standalone or explicit sequences. | `orders_id_seq` |
+| Enum, domain, or composite type | Shares the schema's type namespace with every table's row type. | Singular `<entity>_<attribute>` | `order_status` |
+
+A table and a type in one schema cannot share a name: a table `order_status`
+and an enum `order_status` collide, a risk mainly with singular table names.
 
 `postgres`, `template0`, and `template1` are created as built-in databases by
 `initdb`; avoid using those existing database names for application databases.
@@ -60,7 +69,7 @@ the component names or use a domain noun; do not alternate between both styles.
 | Column purpose | Recommended pattern | Example |
 | --- | --- | --- |
 | Primary key | `id` for a single-column surrogate key, or a domain-specific key where it improves clarity | `id`, `invoice_number` |
-| Foreign key | `<referenced_entity_singular>_id` | `customer_id`, `parent_category_id` |
+| Foreign key | `<referenced_entity_singular>_id`, or `<role>_<entity>_id` | `customer_id`, `billing_address_id` |
 | Boolean | Predicate prefix such as `is_`, `has_`, or `can_` | `is_active`, `has_verified_email` |
 | Timestamp for an instant | `<event>_at` | `created_at`, `deleted_at` |
 | Date-only value | `<event>_date` or a clear noun | `birth_date`, `due_date` |
@@ -92,28 +101,41 @@ API to build dependencies on. Generated names are subject to identifier
 truncation. Explicit names make migrations and error messages easier to
 understand.
 
+PostgreSQL 18 and later also record `NOT NULL` constraints in `pg_constraint`
+(for example `products_name_not_null`). Leave these generated names alone, and
+expect them in catalog-based naming checks and schema diffs.
+
 This guide recommends a type prefix because it keeps the object's purpose near
 the beginning of a long name. PostgreSQL allows ordinary constraint names to
 repeat on different tables, but primary-key, unique, and exclusion constraints
 have backing indexes, whose names must be unique among relations in a schema.
 Including table and column context avoids those collisions and makes catalog
-entries easier to identify. Keep the full name below 63 bytes:
+entries easier to identify. Keep the full name to at most 63 bytes:
 
 | Object | Recommended pattern | Example |
 | --- | --- | --- |
 | Primary key | `pk_<table>` | `pk_order_items` |
-| Foreign key | `fk_<table>_<referenced_table>` | `fk_order_items_orders` |
+| Foreign key | `fk_<table>_<column>` | `fk_orders_billing_address_id` |
 | Unique constraint | `uq_<table>_<columns>` | `uq_customers_email` |
 | Check constraint | `chk_<table>_<purpose>` | `chk_orders_status_valid` |
 | Exclusion constraint | `excl_<table>_<purpose>` | `excl_bookings_room_time` |
 | Index | `idx_<table>_<columns>` | `idx_orders_customer_id` |
 | Sequence | `<table>_<column>_seq` | `orders_id_seq` |
 
+Name the referencing column(s) in a foreign key, not the parent table. Two
+foreign keys from one table to the same parent (`billing_address_id` and
+`shipping_address_id`) would otherwise get the same name, and the second fails.
+
 PostgreSQL's native suffix style is also valid. Choose one approach for a
 project rather than mixing prefix and suffix patterns. Constraint names should
 identify the table and rule; index names should identify the table and indexed
 columns. Use shorter stable names instead of relying on PostgreSQL to truncate
 long names, since truncation can remove the distinguishing suffix.
+
+Renaming a table does not rename its indexes, constraints, or owned sequences:
+after `ALTER TABLE orders RENAME TO purchases`, `orders_pkey` and
+`orders_id_seq` remain. Rename each explicitly. Renaming a primary-key, unique,
+or exclusion constraint also renames its index.
 
 ## Types and data semantics
 
@@ -183,9 +205,15 @@ Publications and subscriptions follow SQL identifier rules; patterns such as
 `pub_<domain>` and `sub_<source>_<target>` are recommendations. A subscription
 name must be distinct from other subscription names in the current database.
 
+By default the subscription name is also used as the slot name on the
+publisher. Keep it to `[a-z0-9_]` and unique across all subscribers of that
+publisher cluster (include the consumer and environment), or set `slot_name`
+explicitly; without it, a `sub_...` subscription creates a `sub_...` slot, not
+`slot_...`. The slot name `pg_conflict_detection` is reserved.
+
 ## Quick review checklist
 
-- Is the name below 63 bytes, including any prefix, suffix, or partition tag?
+- Is the name at most 63 bytes, including any prefix, suffix, or partition tag?
 - Will PostgreSQL fold it to lowercase as intended, without needing quotes?
 - Does it avoid reserved keywords, system-column names, and the `pg_` prefix?
 - Is the naming convention used consistently for sibling objects?
@@ -202,6 +230,11 @@ name must be distinct from other subscription names in the current database.
 - [System Columns](https://www.postgresql.org/docs/current/ddl-system-columns.html) — names reserved for table system columns.
 - [Constraints](https://www.postgresql.org/docs/current/ddl-constraints.html) — generated constraint names and foreign-key index behavior.
 - [CREATE TABLE](https://www.postgresql.org/docs/current/sql-createtable.html) — relation-name namespace, constraint name scope, and temporary/unlogged behavior.
+- [ALTER TABLE](https://www.postgresql.org/docs/current/sql-altertable.html) — renaming tables and constraints.
+- [CREATE TYPE](https://www.postgresql.org/docs/current/sql-createtype.html) — type names share a schema namespace with tables.
+- [CREATE INDEX](https://www.postgresql.org/docs/current/sql-createindex.html) — `IF NOT EXISTS` compares names only.
+- [System Information Functions](https://www.postgresql.org/docs/current/functions-info.html) — `user` is equivalent to `current_user`.
+- [PostgreSQL 18 Release Notes](https://www.postgresql.org/docs/current/release-18.html) — named `NOT NULL` constraints in `pg_constraint`.
 - [Identity Columns](https://www.postgresql.org/docs/current/ddl-identity-columns.html) — identity columns backed by implicit sequences.
 - [Date/Time Types](https://www.postgresql.org/docs/current/datatype-datetime.html) — `date`, `timestamp`, and `timestamptz` behavior.
 - [Numeric Types](https://www.postgresql.org/docs/current/datatype-numeric.html) — exact numeric, approximate floating-point, and `money` types.

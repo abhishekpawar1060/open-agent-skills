@@ -4,10 +4,11 @@ Identify the API family before using these notes. These are selected decision pr
 
 ## HTTP and REST-style APIs
 
-Read the [HTTP semantics RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html) before defining behavior that depends on methods, status codes, conditional requests, caching, or retries.
+Read the [HTTP semantics RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html) before defining behavior that depends on methods, status codes, conditional requests, or retries, and [RFC 9111](https://www.rfc-editor.org/rfc/rfc9111.html) for caching.
 
 - Model stable domain concepts and client workflows. Resource-oriented paths are useful when the domain has resources; actions can still be appropriate for operations that do not map cleanly to resource CRUD.
 - Choose method semantics deliberately. GET should remain safe; PUT and DELETE have idempotent semantics under HTTP. Do not mark a side-effecting POST as safely repeatable without an explicit deduplication contract.
+- For read-only queries too large or too sensitive for a URL, the standard method is QUERY ([RFC 10008](https://www.rfc-editor.org/rfc/rfc10008.txt), June 2026): safe, idempotent, and cacheable, with a body and a mandatory `Content-Type`. OpenAPI models it natively only from 3.2. Confirm that every gateway, WAF, CDN, framework, and client generator in the path accepts it. Otherwise use `POST /things/search` and document it as read-only and retryable.
 - Use status codes according to HTTP meaning. Add a consistent body format for API-specific details if useful; [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457.html) is one standard option, not mandatory for all APIs.
 - For collections, choose offset/page or cursor/token based on stable ordering, concurrent changes, random page access, dataset size, and query cost. Cap page sizes. Document whether total counts are exact or expensive.
 - Define validation, concurrency conflicts, conditional updates, cache behavior, and retry guidance when clients need them.
@@ -34,7 +35,8 @@ Useful starting points: [Google API Design Guide](https://cloud.google.com/apis/
 - Authorize access at the business/object/field boundary as appropriate; hiding a field in a client or schema is not a substitute for enforcing access in execution.
 - Bound work from client-controlled queries: pagination, nesting/depth, batching, expensive resolvers, and response size. Consider N+1 query patterns and resolver fan-out.
 - Define pagination consistently and return enough connection metadata for clients to continue safely. Cursor design should account for stable ordering and concurrent changes.
-- Document GraphQL error behavior, including when partial data may accompany field errors. Do not map every domain failure to the same transport-level failure.
+- Document GraphQL error behavior, including when partial data may accompany field errors. Do not map every domain failure to the same transport-level failure. Put expected domain outcomes in the schema (result unions or typed payload errors) and keep `errors` for faults.
+- "GraphQL always returns 200" is out of date. In the [GraphQL over HTTP draft](https://github.com/graphql/graphql-over-http/blob/main/spec/GraphQLOverHTTP.md), `application/graphql-response+json` uses 4xx/5xx for request errors (no `data`) and 2xx when `data` is non-null; the draft currently recommends 294 for data plus errors. Clients of legacy `application/json` commonly expect 200, so do not change their status codes silently. The codes have moved between drafts: check what the project's server library emits before promising one.
 - Prefer compatible schema evolution where feasible, but do not assume “GraphQL is versionless” means breaking changes are impossible or unimportant. Track deprecated fields and actual client usage.
 
 Useful starting points: [GraphQL specification](https://spec.graphql.org/), [GraphQL best practices](https://graphql.org/learn/best-practices/), [schema design](https://graphql.org/learn/schema-design/), [authorization](https://graphql.org/learn/authorization/), and [pagination](https://graphql.org/learn/pagination/). GraphQL's own practice pages note where choices are outside the core specification and may vary.
@@ -46,8 +48,9 @@ Useful starting points: [GraphQL specification](https://spec.graphql.org/), [Gra
 - State delivery assumptions: at-most/at-least-once or other guarantees, ordering scope, duplicate handling, retry/backoff, replay, retention, dead-letter behavior, and consumer offsets/acknowledgements as relevant.
 - Design for idempotent consumers where duplicates can occur. Do not promise “exactly once” without specifying the full boundary and failure model that supports it.
 - For webhooks, document event types, payloads, signature verification, secret rotation, retry schedule, timeout expectations, duplicate delivery, replay protection, and how consumers acknowledge receipt.
+- For a new webhook producer, start from [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md) rather than a custom scheme. Sign id + timestamp + raw body; signing the body alone gives no replay protection. Keep the id stable across retries as the consumer's dedup key, and allow several signatures in the header so secrets can rotate. Tell consumers to verify the raw bytes before parsing JSON, with a timestamp tolerance. When sending, do not follow redirects, and block internal addresses at connection time (SSRF).
 - Bound message sizes and consumer work. Consider backpressure, quotas, partitioning, and poison messages.
-- Use [AsyncAPI](https://www.asyncapi.com/docs/reference/specification/latest) for a machine-readable message-driven API contract when it fits. OpenAPI callbacks/webhooks may describe HTTP interactions linked to an API operation; they do not replace all stream/broker semantics.
+- Use [AsyncAPI](https://www.asyncapi.com/docs/reference/specification/latest) for a machine-readable message-driven API contract when it fits. In OpenAPI, use `callbacks` when a specific operation supplies the callback URL, and the top-level `webhooks` field (3.1+, absent in 3.0) for deliveries registered out of band, such as in a dashboard. Neither describes broker semantics: use AsyncAPI protocol bindings for channels, partitions, and consumer groups, and state ordering and delivery guarantees in prose.
 
 ## Choosing an API style
 

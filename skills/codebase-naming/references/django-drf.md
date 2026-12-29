@@ -6,11 +6,21 @@ views, serializers, ViewSets, URL routes, management commands, and tests.
 ## Hard rules vs. team conventions
 
 - **Python / Django requirements:** App names must be valid Python package
-  identifiers (no hyphens or spaces). View functions/methods take `request` as
-  the first parameter, and Django automatically maps `<app>_<model>` for
-  default table names (and `app_label:url-name` namespaces).
+  identifiers (no hyphens or spaces). Django automatically maps `<app>_<model>`
+  for default table names (and `app_label:url-name` namespaces).
+- **Model and field names (system checks):** fields must not end in `_` (E001),
+  contain `__` (E002), or be named `pk` (E003); model names must not start or end
+  with `_` (E023) or contain `__` (E024). `check`, `migrate`, and `runserver`
+  fail otherwise. Do not use the PEP 8 trailing-underscore trick on model fields:
+  name it `kind` or `order_type`, not `type_`.
+- **App label:** the last path component is the app label and must be unique
+  project-wide (`shop.orders` and `legacy.orders` clash); otherwise set
+  `AppConfig.label`. Do not rename an app folder or label once migrations exist
+  as part of a naming cleanup. To move the folder only, keep the old `label`.
+  Treat a label change as a data migration.
 - **PEP 8 & Ruff:** Modules, functions, and model fields use `snake_case`;
-  classes use `PascalCase`.
+  classes use `PascalCase`. Name the first view parameter `request` (after
+  `self` in CBV methods); this is Django style, not enforced.
 - **Out of scope:** Explicit `db_table` overrides, PostgreSQL constraints, and
   index naming are database-object conventions.
 
@@ -30,10 +40,10 @@ views, serializers, ViewSets, URL routes, management commands, and tests.
 | Artifact | Pattern | Examples | Notes |
 | --- | --- | --- | --- |
 | Django Model class | Singular `PascalCase` noun | `UserProfile`, `OrderItem` | Django models represent one record; avoid `UserProfiles` or `UserModel`. |
-| Model field | `snake_case` | `first_name`, `created_at`, `is_verified` | Never use `camelCase` on Django model fields. |
+| Model field | `snake_case` | `first_name`, `created_at`, `is_verified` | Never use `camelCase` or a trailing `_` on Django model fields. |
 | AppConfig class (`apps.py`) | `<AppPascalCase>Config` | `OrdersConfig`, `UserAccountsConfig` | Match `AppConfig.name` to the dotted Python path. |
 | Form class (`forms.py`) | `<Subject><Purpose>Form` | `UserRegistrationForm`, `OrderFilterForm` | Use `ModelForm` suffix only if disambiguating. |
-| Function-Based View (FBV) | `snake_case` verb phrase | `order_detail`, `create_checkout_session` | First argument must be `request`. |
+| Function-Based View (FBV) | `snake_case` verb phrase | `order_detail`, `create_checkout_session` | Name the first argument `request` (convention). |
 | Class-Based View (CBV) | `<Resource><Action>View` | `OrderListView`, `OrderDetailView` | Match Django generic view suffixes (`ListView`, `DetailView`, `UpdateView`). |
 | DRF APIView / GenericView | `<Resource><Action>APIView` | `UserListCreateAPIView`, `InvoiceRetrieveAPIView` | Keep consistent with standard `View` vs `APIView` across the project. |
 | DRF Serializer | `<Model><Variant>Serializer` | `OrderSerializer`, `OrderCreateSerializer`, `OrderSummarySerializer` | Always end with `Serializer`. |

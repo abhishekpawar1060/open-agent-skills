@@ -1,9 +1,9 @@
 ---
 name: api-design
-description: Design or review API contracts for real consumers. Use when creating or changing REST/HTTP, RPC/gRPC, GraphQL, webhook, or event APIs; defining endpoints, schemas, errors, pagination, authentication, or versioning; or reviewing API usability and compatibility.
+description: Design, change, or review API contracts for HTTP/REST, gRPC/protobuf, GraphQL, webhooks, and events. Use when adding or changing endpoints, .proto messages, OpenAPI or GraphQL schemas, or payloads; checking whether a contract or schema change is safe to ship to existing clients; or deciding errors and status codes, pagination, idempotency and retries, long-running jobs, authorization, versioning, or deprecation.
 license: MIT
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # API Design

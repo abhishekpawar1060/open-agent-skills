@@ -24,3 +24,20 @@ All notable changes are listed here. Format follows
 - Expand `clean-code` with an on-demand review checklist covering design,
   behavior, complexity, tests, and security-sensitive paths; bump its version
   to `0.2.0`.
+
+### Changed
+
+- Rewrite the descriptions of `api-design`, `clean-code`, `codebase-naming`, and
+  `software-testing` so the skills load more reliably for short or informal requests.
+- `api-design` `0.3.0`: add guidance on idempotency records, 64-bit integers in JSON,
+  pagination, webhook signing, GraphQL status codes, and the HTTP QUERY method.
+- `clean-code` `0.3.0`: add a reference on rewrites that look equivalent but change
+  behavior, and checks for references the compiler cannot see.
+- `codebase-naming` `0.2.0`: warn about renames that change an API, table, or route;
+  correct the framework references; and rework the validator to report `PASS`,
+  `WARN`, or `FAIL`.
+- `database-naming` `0.2.0`: add rename guidance for each platform, correct the platform
+  references, and extend the validator with platform limits, reserved words, and
+  name collisions.
+- `software-testing` `0.2.0`: add a reference on test runner traps, a procedure for
+  proving that a new test can fail, and guidance on confirming flaky-test fixes.
